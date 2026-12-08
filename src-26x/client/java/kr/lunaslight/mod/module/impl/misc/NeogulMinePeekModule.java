@@ -149,13 +149,13 @@ public class NeogulMinePeekModule extends Module {
 				for (Object[] t : NeogulMineModule.totals()) {
 					boolean has = false;
 					for (Object[] it : items) {
-						if (String.valueOf(it[1]).equals(String.valueOf(t[1]))) {
+						if (shortName(String.valueOf(it[1])).equals(shortName(String.valueOf(t[1])))) {   // 49-818차: 머리표("[재료] ")만 다른 이름은 같은 광물
 							has = true;
 							break;
 						}
 					}
 					// 49-803차(사용자 사진: "사암 0" 줄 - "광창에 사암이 왜 쌓이냐"): 사암은 캐는 블록이지 광물 창고에 들어가는 것이 아니다
-					if (!has && !"사암".equals(String.valueOf(t[1]))) {
+					if (!has && !"사암".equals(shortName(String.valueOf(t[1])))) {
 						all.add(new Object[]{t[0], t[1], 0, -1});
 					}
 				}

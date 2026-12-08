@@ -897,11 +897,25 @@ public class NeogulMineModule extends Module {
 		}
 		coalLoad();
 		long now = System.currentTimeMillis();
+		// 49-818차(사용자 사진: "아쿠아마린" 줄이 둘 - "광물이 한번에 2개씩 뜨는 건 뭐야"): 서버가 알림 줄의 이름을 "아쿠아마린" → "[재료] 아쿠아마린"으로
+		// 바꿔서 같은 광물이 두 이름으로 쌓였다. 머리표를 뺀 이름이 같으면 한 줄로 합치고(개수는 더함), 이름과 그림은 가장 최근에 본 쪽을 쓴다.
+		java.util.Map<String, long[]> sum = new java.util.LinkedHashMap<>();
+		java.util.Map<String, String> shown = new java.util.HashMap<>();
 		for (var e : COAL.entrySet()) {
 			if (!e.getKey().startsWith("T|") || e.getValue()[0] <= 0 || now - e.getValue()[1] > TOTAL_HIDE_MS) {
 				continue;
 			}
 			String name = e.getKey().substring(2);
+			String key = statName(name);
+			long[] acc = sum.computeIfAbsent(key, k -> new long[]{0, Long.MIN_VALUE});
+			acc[0] += e.getValue()[0];
+			if (e.getValue()[1] > acc[1]) {
+				acc[1] = e.getValue()[1];
+				shown.put(key, name);
+			}
+		}
+		for (var e : sum.entrySet()) {
+			String name = shown.get(e.getKey());
 			ItemStack ic = m.icon(name);
 			out.add(new Object[]{ic == null ? new ItemStack(Items.STONE) : ic, name, (int) Math.min(Integer.MAX_VALUE, e.getValue()[0]), -1});
 		}
@@ -1099,12 +1113,40 @@ public class NeogulMineModule extends Module {
 		}
 		ensureLoaded();
 		NeogulMineFeed.tick(client, true);
-		if (++readTick % 4 == 0 && LunaCompat.screenOf(client) instanceof AbstractContainerScreen<?> hs && !(hs instanceof InventoryScreen)) {
-			readStorage(hs);
-		}
+		screenRead();
 		withdrawTick();   // 49-629차
 		chatTick();       // 49-727차
 		coalSaveTick();
+	}
+
+	/** 49-820차: 마지막으로 읽은 창(닫을 때 한 번 더 읽는다). */
+	private AbstractContainerScreen<?> lastStore;
+
+	/**
+	 * 49-820차(사용자: "광창 닫을 때도 저장이 돼야 하는데 열 때만 저장돼"): 창이 열려 있는 동안 4틱마다 읽던 것을, 창이 닫히거나 다른 창으로 바뀌는 순간에도
+	 * 마지막으로 한 번 더 읽고 바로 저장한다(마지막 클릭이 4틱 안이면 그 값이 빠졌고, 저장은 3초 뒤라 곧바로 게임을 끄면 안 남았다).
+	 */
+	private void screenRead() {
+		Object sc = LunaCompat.screenOf(client);
+		AbstractContainerScreen<?> cur = sc instanceof AbstractContainerScreen<?> hs && !(hs instanceof InventoryScreen) ? hs : null;
+		if (cur != null) {
+			if (lastStore != null && lastStore != cur) {
+				readStorage(lastStore);   // 창고 창에서 이어진 다른 창으로 바뀜
+			}
+			lastStore = cur;
+			if (++readTick % 4 == 0) {
+				readStorage(cur);
+			}
+			return;
+		}
+		AbstractContainerScreen<?> last = lastStore;
+		if (last != null) {
+			lastStore = null;
+			readStorage(last);
+			if (dirty) {
+				save();
+			}
+		}
 	}
 
 	/**
@@ -1120,9 +1162,7 @@ public class NeogulMineModule extends Module {
 		if (m.dirty && System.currentTimeMillis() - m.dirtyAt > 3000) {
 			m.save();
 		}
-		if (++m.readTick % 4 == 0 && LunaCompat.screenOf(m.client) instanceof AbstractContainerScreen<?> hs && !(hs instanceof InventoryScreen)) {
-			m.readStorage(hs);
-		}
+		m.screenRead();
 		m.withdrawTick();   // 49-629차
 		m.chatTick();       // 49-727차
 	}

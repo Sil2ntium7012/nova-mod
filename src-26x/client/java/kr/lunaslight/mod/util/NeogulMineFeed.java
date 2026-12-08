@@ -65,7 +65,32 @@ public final class NeogulMineFeed {
 	private static final int BATCH_KEEP = 16;
 	private static final int MAX_ROWS = 3;
 
+	/**
+	 * 49-819차(사용자: "돌 쉬프트 누르고 캐면 1개 들어오는데 2개로 들어옴", 기록: "new=2 batch | stone x1 x3"): 쉬프트(웅크리기)로 캐면 한 번에 한 칸만 캐서
+	 * 알림이 1줄씩 올라오는데, 꽉 찬 같은 줄(돌 1개 x3)에서는 줄 수를 알 수 없어 일반 채굴로 배운 2줄을 적용해 2개로 셌다.
+	 * 마지막으로 웅크린 때를 기억해(onRows 맨 앞), 웅크린 직후의 알림은 1줄로 세고 그 값은 일반 채굴 기록(최근 16번)에 섞지 않는다.
+	 */
+	private static long sneakAt;
+	/** 이번 onRows 호출에서 쉬프트 채굴로 보는가(batchOf, learnBatch가 읽는다). */
+	private static boolean now0Sneak;
+	private static final long SNEAK_MS = 1200;
+
+	private static boolean sneaking(long now) {
+		try {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			if (mc != null && mc.player != null && mc.player.isShiftKeyDown()) {
+				sneakAt = now;
+			}
+		} catch (Throwable ignored) {
+			// 못 읽으면 일반 채굴로 본다
+		}
+		return now - sneakAt < SNEAK_MS;
+	}
+
 	private static void learnBatch(String item, int k, boolean sameItem) {
+		if (now0Sneak) {
+			return;   // 49-819차: 쉬프트 채굴의 줄 수는 일반 채굴 기록에 안 섞는다
+		}
 		push(BATCH_ALL, k);
 		if (sameItem) {
 			push(BATCH.computeIfAbsent(item, x -> new java.util.ArrayDeque<>()), k);
@@ -81,6 +106,9 @@ public final class NeogulMineFeed {
 
 	/** 이 아이템이 한 번에 보통 몇 줄씩 올라오는지(배운 게 3번 미만이면 모든 아이템 기준, 그것도 없으면 null). */
 	private static Integer batchOf(String item) {
+		if (now0Sneak) {
+			return 1;   // 49-819차: 쉬프트로 캐는 중이면 한 번에 1줄
+		}
 		// 줄 수는 곡괭이(한 번에 몇 칸 캐는지)가 정한다 - 아이템마다 따로 보면 광맥 가장자리(옆 칸이 빔)에서 배운 1이 많아 틀렸다(기록 재생 실측).
 		// 그래서 모든 아이템의 최근 값으로 본다. 아이템 값은 모든 아이템 기록이 아직 없을 때만.
 		java.util.ArrayDeque<Integer> q = BATCH_ALL;
@@ -235,6 +263,7 @@ public final class NeogulMineFeed {
 	public static void onRows(List<NeogulDungeonHud.MineRow> rows, boolean freshName) {
 		try {
 			long now = System.currentTimeMillis();
+			now0Sneak = sneaking(now);
 			List<NeogulDungeonHud.MineRow> cur = new ArrayList<>(rows);
 			if (prev == null) {
 				prev = cur;   // 들어온 뒤 처음 본 것은 이미 있던 것
