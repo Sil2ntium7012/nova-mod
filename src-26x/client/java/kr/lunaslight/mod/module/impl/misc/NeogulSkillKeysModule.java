@@ -22,8 +22,9 @@ public class NeogulSkillKeysModule extends Module {
 	private static final int CAP = 20;
 	private static final int GAP = 4;
 
-	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_CENTER, 0, 66)));
+	// 49-824차(사용자: "너굴 스킬 키 저게 왜 있는지 모르겠음 HUD에서 없애"): HUD 편집기에 칩이 안 뜨도록 위치 설정을 등록하지 않는다(그리지도 않음).
+	private final PositionSetting position = new PositionSetting(
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_CENTER, 0, 66));
 
 	// 49-520차(사용자: "스킬 키 세팅이 원래 1~4번인데 여기서 더 많이 변경 가능하게 노바 설정에서"): 스킬별 키 직접 지정.
 	// 서버 /스킬키세팅은 고를 수 있는 키가 정해져 있다(F1~F10, 숫자, 글자 몇 개) - 여기서는 아무 키, Ctrl/Shift/Alt 조합, 마우스 옆 버튼까지.
@@ -40,7 +41,6 @@ public class NeogulSkillKeysModule extends Module {
 		super("neogul_skill_keys", "너굴 스킬 키", ModuleCategory.SERVER, "던전 스킬 키 세팅 | 따로 모드 없이 동작");
 		serverGroup("너굴마을");
 		defaultEnabled(!kr.lunaslight.mod.util.LunaSocial.nugulient);   // 49-620차(사용자: "너굴라이언트는 던전 비활성화 및 여러 개 비활성화, 유저 문의가 너무 많이 올 것 같아"): 너굴라이언트로 켜면 처음엔 꺼짐
-		enableHudStyle(0xC80E1014, false, 0xB40B0C0E, Module.HudShape.FOLLOW);
 		for (int i = 0; i < 4; i++) {
 			skillKey[i] = register(new kr.lunaslight.mod.module.setting.KeybindSetting("skill_key_" + (i + 1), (i + 1) + "번 스킬 키 (" + NAMES[i] + ")",
 				"비워 두면 서버 /스킬키세팅 키를 씁니다. 정하면 이 키(조합키, 마우스 옆 버튼도 됨)로 씁니다. NG-SkillKeydown 모드가 깔려 있으면 그 모드 키를 따릅니다.", -1));

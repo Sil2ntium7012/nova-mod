@@ -41,7 +41,7 @@ public class SprintToggleModule extends Module {
 			"indicator", "표시", "화면에 작게 띄웁니다. 지금 달리는 중이 아니면 흐리게 표시됩니다.", true).style());
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 4, 4)));
+			"position", "위치", "표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 1, 1)));
 
 	private final ColorSetting color = register(new ColorSetting(
 			"color", "색", "표시 색입니다.", LunaTheme.DEFAULT_ACCENT));

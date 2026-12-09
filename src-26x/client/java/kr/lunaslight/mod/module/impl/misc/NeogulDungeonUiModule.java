@@ -23,6 +23,12 @@ public class NeogulDungeonUiModule extends Module {
 
 	private final BooleanSetting asked = register(new BooleanSetting("asked", "물어봄", "처음 묻는 창을 이미 봤는지", false));
 
+	// 49-824차(사용자: "너굴마을 스킬 모양 위치 옮길 수 있게"): 노바가 그리는 스킬 카드 묶음을 좌우, 상하로 옮긴다.
+	private final kr.lunaslight.mod.module.setting.IntSetting skillDx = register(new kr.lunaslight.mod.module.setting.IntSetting(
+			"skill_dx", "스킬 카드 가로 이동", "스킬 카드 묶음을 좌우로 옮깁니다(오른쪽이 +). 0이면 핫바 위 기본 자리.", 0, -400, 400, 1));
+	private final kr.lunaslight.mod.module.setting.IntSetting skillDy = register(new kr.lunaslight.mod.module.setting.IntSetting(
+			"skill_dy", "스킬 카드 세로 이동", "스킬 카드 묶음을 위아래로 옮깁니다(위쪽이 +). 0이면 핫바 위 기본 자리.", 0, -100, 400, 1));
+
 	private int[] btn;          // 오른쪽 아래 켜기/끄기 [x, y, w, h]
 	private int[] yesBtn, noBtn; // 처음 묻는 창 버튼
 	private boolean asking;
@@ -44,6 +50,7 @@ public class NeogulDungeonUiModule extends Module {
 		newFeature("49-552");   // 49-552차: 묻는 건 들어갈 때 뜨는 새 기능 창(NewFeatures)이 한다
 		asked.hidden();
 		NeogulDungeonHud.enabled = this::isEnabled;
+		NeogulDungeonHud.skillOffset = () -> new int[] {skillDx.get(), skillDy.get()};
 		NeogulDungeonHud.init();
 		try {
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {

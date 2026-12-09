@@ -49,7 +49,7 @@ public class HarvestTrackerModule extends Module {
 			"open_history", "수확 기록", "지난 판의 기록과 총합을 봅니다.", "열기",
 			() -> openHarvestScreen(0)));
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.LEFT_CENTER, 6, -50)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.LEFT_CENTER, 1, -50)));
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "글자의 색입니다.", 0xFFFFFFFF));
 	// 49-76차(6-12-3, 사용자: "작물/광물 별로 가격표 따로 등록"): 가격표가 여러 벌이 됐다. 설정 화면엔 안 보이고

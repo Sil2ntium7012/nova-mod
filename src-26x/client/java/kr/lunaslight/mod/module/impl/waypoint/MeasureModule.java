@@ -39,7 +39,7 @@ public class MeasureModule extends Module implements MeasureHook.Handler {
 	private static final double MAX_DIST = 258.0;
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "재기 결과 표시 위치입니다.", HudPosition.of(HudPosition.Anchor.LEFT_CENTER, 6, -110)));
+			"position", "위치", "재기 결과 표시 위치입니다.", HudPosition.of(HudPosition.Anchor.LEFT_CENTER, 1, -110)));
 	private final ColorSetting lineColor = register(new ColorSetting(
 			"line_color", "선 색", "두 점과 그 사이 상자 테두리의 색입니다.", 0xFFA9D973));
 	private final kr.lunaslight.mod.module.setting.StringSetting item = register(new kr.lunaslight.mod.module.setting.StringSetting(

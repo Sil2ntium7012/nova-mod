@@ -17,7 +17,7 @@ public class NeogulItemTipModule extends Module {
 	private final BooleanSetting market = register(new BooleanSetting(
 			"market", "유저상점 시세 줄", "시세표에 있는 아이템 설명에 유저상점 시세 범위를 붙입니다.", true));
 	private final BooleanSetting uses = register(new BooleanSetting(
-			"uses", "사용처 위키 기준으로 고침", "아이템 설명의 사용처 줄을 위키 기준 내용으로 다시 써 줍니다.", true));
+			"uses", "사용처 줄 숨김", "아이템 설명의 \"사용처\" 줄을 뺍니다(쓰임새는 너굴 아이템 화면에서 봅니다).", true));
 
 	public NeogulItemTipModule() {
 		super("neogul_item_tip", "너굴 아이템 설명 보강", ModuleCategory.SERVER, "아이템 설명에 붙는 무역 포인트, 유저상점 시세 줄과 사용처 고침을 따로 켜고 끕니다");

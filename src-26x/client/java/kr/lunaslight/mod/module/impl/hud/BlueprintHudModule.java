@@ -34,7 +34,7 @@ import java.util.List;
 public class BlueprintHudModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 160)));
+			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 160)));
 	private final ColorSetting textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 	private final BooleanSetting showName = register(new BooleanSetting("show_name", "설계도 이름", "불러온 설계도 이름과 보고 있는 층입니다.", true));
 	private final BooleanSetting showLayer = register(new BooleanSetting("show_layer", "층 기준 남은 블록", "층을 좁혀 보고 있으면 남은 블록을 그 층 기준으로 셉니다. 끄면 늘 전체 기준.", true));

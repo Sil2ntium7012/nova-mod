@@ -40,6 +40,7 @@ public final class NeogulTradePoints {
 	private static final Map<String, long[]> POINTS = new ConcurrentHashMap<>();   // 이름(띄어쓰기 없앰) → {포인트, tenths}
 	private static volatile String date = "";
 	private static volatile long fetchedDay = -1;
+	private static volatile long fetchedAt;
 	private static volatile boolean fetching;
 	private static boolean registered;
 
@@ -74,8 +75,14 @@ public final class NeogulTradePoints {
 
 	/** 날짜(한국 시각)가 바뀌었으면 다시 받는다. */
 	public static void refreshIfStale() {
-		long day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toEpochDay();
-		if (fetching || day == fetchedDay || !NeogulData.onNeogul(Minecraft.getInstance())) {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+		long day = today.toEpochDay();
+		// 49-824차(사용자: "12시 지나면 알아서 새로고침, 요리 점수가 매번 바뀌는데 바로 적용이 안 돼"): 자정이 지났는데 받은 자료의 날짜가 어제면
+		// (서버 갱신이 조금 늦을 수 있음) 5분마다 다시 받는다. 접속 중에도 한 시간마다 한 번 새로 받는다.
+		boolean stale = day != fetchedDay
+			|| (!date.isEmpty() && !date.startsWith(today.toString()) && System.currentTimeMillis() - fetchedAt > 300_000L)
+			|| System.currentTimeMillis() - fetchedAt > 3_600_000L;
+		if (fetching || !stale || !NeogulData.onNeogul(Minecraft.getInstance())) {
 			return;
 		}
 		fetching = true;
@@ -100,6 +107,7 @@ public final class NeogulTradePoints {
 				}
 				date = data.has("date") ? data.get("date").getAsString() : "";
 				fetchedDay = day;
+				fetchedAt = System.currentTimeMillis();
 				try {
 					fetchMarket(hc);
 				} catch (Throwable t2) {
@@ -184,7 +192,37 @@ public final class NeogulTradePoints {
 		return s;
 	}
 
+	private static final java.util.regex.Pattern ID_LINE = java.util.regex.Pattern.compile("^[a-z0-9_.-]+:[a-z0-9_/.-]+$");
+	private static final java.util.regex.Pattern COMP_LINE = java.util.regex.Pattern.compile("^(구성 요소 \\d+개|\\d+ component\\(s\\)|Components?: ?\\d+)$");
+
 	private static void addLine(ItemStack stack, List<Component> lines) {
+		boolean adv = false;
+		try {
+			// 49-824차(사용자: F3+H 고급 설명의 "minecraft:paper", "구성 요소 N개" 줄 없애고 한글 이름을 시세 밑에): 두 줄을 빼고 한글 이름을 아래에 따로 붙인다.
+			for (int i = lines.size() - 1; i >= 0; i--) {
+				String t = lines.get(i).getString().trim();
+				if (ID_LINE.matcher(t).matches() || COMP_LINE.matcher(t).matches()) {
+					lines.remove(i);
+					adv = true;
+				}
+			}
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("trade:advStrip", t);
+		}
+		try {
+			addPriceLines(stack, lines);
+			if (adv) {
+				String kn = stack.getItemName().getString();
+				if (kn != null && !kn.isEmpty()) {
+					lines.add(Component.literal("아이템 " + kn).withColor(0x8A93A0));
+				}
+			}
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("trade:advName", t);
+		}
+	}
+
+	private static void addPriceLines(ItemStack stack, List<Component> lines) {
 		try {
 			refreshIfStale();
 			long[] mk = kr.lunaslight.mod.module.impl.misc.NeogulItemTipModule.market() ? market(stack) : null;

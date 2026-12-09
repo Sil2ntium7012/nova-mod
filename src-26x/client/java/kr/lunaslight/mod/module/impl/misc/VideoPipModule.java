@@ -53,7 +53,7 @@ public class VideoPipModule extends Module implements kr.lunaslight.mod.module.B
 	private static final int SHORTS_W = 72, SHORTS_H = 128;
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "영상 창이 뜨는 자리입니다. 크기는 HUD 편집기에서 조절합니다.", HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 6, 6)));
+			"position", "위치", "영상 창이 뜨는 자리입니다. 크기는 HUD 편집기에서 조절합니다.", HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 1, 1)));
 	private final EnumSetting<Ratio> ratio = register(new EnumSetting<>(
 			"ratio", "비율", "일반 영상(16:9) 또는 쇼츠(9:16)입니다.", Ratio.NORMAL, Ratio.class).style());
 	// 49-187차(사용자: "프레임도 60으로"): 최대 60, 기본 60(예전 값 15/30이 남지 않게 설정 이름을 새로)

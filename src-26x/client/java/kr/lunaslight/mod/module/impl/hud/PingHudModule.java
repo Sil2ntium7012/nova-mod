@@ -25,7 +25,7 @@ public class PingHudModule extends Module {
 	public PingHudModule() {
 		super("ping_hud", "핑", ModuleCategory.HUD, "서버 응답 시간");
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 21)));
+			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 21)));
 		textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 		enableHudStyle();
 	}

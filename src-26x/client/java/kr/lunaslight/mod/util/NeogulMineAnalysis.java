@@ -26,7 +26,7 @@ public final class NeogulMineAnalysis {
 	public static final int Y_MIN_SAMPLES = 8;
 
 	private static final class Rec {
-		long events, qty;
+		long events, qty, dia;
 		final TreeMap<Integer, Integer> y = new TreeMap<>();
 		int ySamples;
 	}
@@ -59,6 +59,7 @@ public final class NeogulMineAnalysis {
 				Rec rec = new Rec();
 				rec.events = r.has("n") ? r.get("n").getAsLong() : 0;
 				rec.qty = r.has("q") ? r.get("q").getAsLong() : 0;
+				rec.dia = r.has("d") ? r.get("d").getAsLong() : 0;
 				if (r.has("y")) {
 					for (var ye : r.getAsJsonObject("y").entrySet()) {
 						int c = ye.getValue().getAsInt();
@@ -107,6 +108,10 @@ public final class NeogulMineAnalysis {
 		Rec r = DATA.computeIfAbsent(ore, k -> new Rec());
 		r.events++;
 		r.qty += qty;
+		if (NeogulDiamondMine.inside()) {   // 49-824차: 다이아 광산에서 캔 횟수는 따로
+			r.dia++;
+			NeogulDiamondMine.onMined(qty);
+		}
 		r.y.merge(y, 1, Integer::sum);
 		r.ySamples++;
 		dirty = true;
@@ -125,6 +130,7 @@ public final class NeogulMineAnalysis {
 				JsonObject r = new JsonObject();
 				r.addProperty("n", e.getValue().events);
 				r.addProperty("q", e.getValue().qty);
+				r.addProperty("d", e.getValue().dia);
 				JsonObject y = new JsonObject();
 				for (var ye : e.getValue().y.entrySet()) {
 					y.addProperty(Integer.toString(ye.getKey()), ye.getValue());
@@ -151,6 +157,13 @@ public final class NeogulMineAnalysis {
 		load();
 		Rec r = DATA.get(ore);
 		return r == null ? 0 : r.events;
+	}
+
+	/** 다이아 광산에서 캔 횟수. */
+	public static long diaEvents(String ore) {
+		load();
+		Rec r = DATA.get(ore);
+		return r == null ? 0 : r.dia;
 	}
 
 	/** 한 번 캘 때 보통 나오는 개수(평균). 5번 미만이면 -1. */

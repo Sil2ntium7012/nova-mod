@@ -22,7 +22,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class ServerAddressHudModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 149)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 149)));
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 	// 49-53차(4-16): 예전엔 [이름으로]가 주소를 **대신** 했다(그래서 이름이 있으면 주소를 볼 수 없었다).

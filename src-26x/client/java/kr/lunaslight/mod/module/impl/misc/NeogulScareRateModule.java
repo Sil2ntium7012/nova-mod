@@ -30,7 +30,7 @@ import java.util.Locale;
 public class NeogulScareRateModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 60)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 60)));
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "글자의 색입니다.", 0xFFFFFFFF));
 	// 49-707차(사용자: "그래도 작물 캔 거 통합은 남아 있으면 좋겠는데"): 맨 아래에 모든 작물 합계 한 줄
@@ -64,6 +64,9 @@ public class NeogulScareRateModule extends Module {
 			long ts = sample ? 9 : NeogulScareRate.scares;
 			out.add("§7전체 " + pct(ts, th) + String.format(Locale.ROOT, " §7(%,d/%,d)", ts, th));
 		}
+		// 49-824차(사용자: "3번째 줄에 색 다르게 해서 마지막 허수아비 이후 몇 개 캤는지"): 세 번째 줄, 하늘색으로 눈에 띄게
+		long since = sample ? c[2] : c[2];
+		out.add("§b마지막 허수아비 뒤 §f§l" + String.format(Locale.ROOT, "%,d", since) + "§r§b개");
 		return out;
 	}
 

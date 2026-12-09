@@ -56,7 +56,7 @@ public class RecorderModule extends Module {
 	private final BooleanSetting indicator = register(new BooleanSetting(
 			"indicator", "녹화 표시", "녹화 중에 빨간 점과 지난 시간을 띄웁니다.", true));
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "녹화 표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_LEFT, 4, 24)));
+			"position", "위치", "녹화 표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_LEFT, 1, 24)));
 
 	private boolean wasDown;
 	private String notice;

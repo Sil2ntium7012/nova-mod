@@ -50,7 +50,7 @@ public class VoiceHudModule extends Module {
 	private static final long AUDIO_WINDOW_MS = 700L;
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 175)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 175)));
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "말하는 사람 이름의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 	private final IntSetting maxPlayers = register(new IntSetting(

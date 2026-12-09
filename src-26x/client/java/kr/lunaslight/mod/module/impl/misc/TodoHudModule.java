@@ -27,7 +27,7 @@ import java.util.List;
 public class TodoHudModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 180)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 180)));
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "글자의 색입니다.", 0xFFFFFFFF));
 	private final BooleanSetting showDone = register(new BooleanSetting(

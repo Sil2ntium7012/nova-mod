@@ -53,7 +53,7 @@ public class CpsHudModule extends Module {
 	public CpsHudModule() {
 		super("cps_hud", "CPS", ModuleCategory.HUD, "초당 클릭 수");
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 4, 24)));
+			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 1, 24)));
 		textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 		displayMode = register(new EnumSetting<>("display_mode", "표시 방식", "합산 또는 좌/우클릭을 나눠 표시합니다.",
 			DisplayMode.TOTAL, DisplayMode.class));

@@ -73,7 +73,10 @@
         "AfkFpsMixin",
         "CapeTextureMixin",
         "AfkPoseLegacyMixin",
-        "AfkPlayerMixin"
+        "AfkPlayerMixin",
+        "XaeroMinimapMixin",
+        "XaeroCompassMixin",
+        "XaeroRadarListMixin"
     ],
     "injectors": {
         "defaultRequire": 1

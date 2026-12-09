@@ -32,7 +32,7 @@ public class CoordsBiomeHudModule extends Module {
 	public CoordsBiomeHudModule() {
 		super("coords_biome_hud", "좌표", ModuleCategory.HUD, "좌표와 바이옴");
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 106)));
+			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 106)));
 		textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 		showBiome = register(new BooleanSetting("show_biome", "바이옴", "바이옴 이름을 함께 표시합니다.", true));
 		showCoords = register(new BooleanSetting("show_coords", "좌표", "좌표를 표시합니다.", true));

@@ -204,7 +204,9 @@ public final class ModuleManager {
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineWhereModule");   // 49-617차: 광산 위치
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulItemTipModule");   // 49-823차: 아이템 설명 보강 세부 켜기/끄기
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineAnalysisModule");   // 49-823차: 광물 분석
-			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineMapModule");   // 49-823차: 광산 미니맵
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineFullModule");   // 49-823차: 광물 창고 가득참 알림
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulDiamondMineModule");   // 49-824차: 다이아 광산 체크
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineMapModule");   // 49-823차: 광산 미니맵 연동(Xaero)
 			// 49-518차: 던전 UI를 만들려고 서버 HUD 글자(액션바, 보스바, 타이틀)를 기록(config/lunaslight/neogul-hud-probe.txt)
 			try {
 				kr.lunaslight.mod.util.NeogulHudProbe.init();

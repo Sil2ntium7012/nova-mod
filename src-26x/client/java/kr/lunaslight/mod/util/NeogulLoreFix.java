@@ -43,6 +43,20 @@ public final class NeogulLoreFix {
 			return;
 		}
 		try {
+			// 49-824차(사용자: "그 사용처는 없애주고"): 설명의 "사용처" 머리와 그 아래 "- …" 줄을 모두 뺀다(쓰임새는 아이템 화면에서 본다).
+			for (int h = 0; h < lines.size(); h++) {
+				if (plain(lines.get(h).getString()).equals("사용처")) {
+					int e = h + 1;
+					while (e < lines.size() && plain(lines.get(e).getString()).startsWith("-")) {
+						e++;
+					}
+					lines.subList(h, e).clear();
+					return;
+				}
+			}
+			if (true) {
+				return;
+			}
 			List<String> uses = NeogulData.uses(NeogulData.keyOf(stack));
 			if (uses == null || uses.isEmpty()) {
 				return;

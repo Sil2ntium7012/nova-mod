@@ -1298,6 +1298,10 @@ public class LunaClientScreen extends LunaScreenBase {
 				// 49-142차: 서버 분류는 고른 서버의 기능만
 				String g = currentServerGroup();
 				list.removeIf(m -> !java.util.Objects.equals(groupName(m), g));
+				String sub = currentSub();
+				if (sub != null) {
+					list.removeIf(m -> !sub.equals(subOf(m)));
+				}
 			}
 		}
 		return list;
@@ -1308,6 +1312,56 @@ public class LunaClientScreen extends LunaScreenBase {
 	// 서버 칩(너굴마을 …) → 서버 카드(이름, 주소, 접속 중, 켜진 개수) → 그 서버 기능 상자. 칩과 카드는 상자와 함께 스크롤된다.
 
 	private String serverSel;
+
+	// 49-823차(사용자: "너굴마을 기능 카테고리를 조금 더 나눠 달라"): 너굴마을 안의 소분류 칩(전체, 광산, 농사 …)
+	private String subSel;
+	private static final int SUB_H = 16;
+	private static final String[] SUB_ORDER = {"광산", "농사", "낚시", "던전", "정보", "연동"};
+
+	private static String subOf(Module m) {
+		return switch (m.getId()) {
+			case "neogul_mine", "neogul_mine_full", "neogul_diamond_mine", "neogul_mine_peek", "neogul_mine_where", "neogul_mine_analysis", "neogul_mine_map", "neogul_storage", "neogul_ember" -> "광산";
+			case "neogul_scarecrow", "neogul_scare_rate", "neogul_drop_rate" -> "농사";
+			case "neogul_key_arrows" -> "낚시";
+			case "neogul_dungeon_ui", "neogul_mobs", "neogul_skill_keys" -> "던전";
+			case "lunaris_link", "neogul_spend_log", "ng_voice_skin" -> "연동";
+			default -> "정보";
+		};
+	}
+
+	/** 지금 고른 서버에 소분류 줄이 있나(너굴마을만). */
+	private boolean hasSubs() {
+		return "너굴마을".equals(currentServerGroup());
+	}
+
+	private List<String> subList() {
+		java.util.Set<String> have = new java.util.HashSet<>();
+		for (Module m : ModuleManager.get().byCategory(ModuleCategory.SERVER)) {
+			if ("너굴마을".equals(groupName(m))) {
+				have.add(subOf(m));
+			}
+		}
+		List<String> out = new ArrayList<>();
+		out.add("전체");
+		for (String s : SUB_ORDER) {
+			if (have.contains(s)) {
+				out.add(s);
+			}
+		}
+		return out;
+	}
+
+	/** 고른 소분류(전체면 null). */
+	private String currentSub() {
+		if (!hasSubs() || subSel == null || "전체".equals(subSel) || !subList().contains(subSel)) {
+			return null;
+		}
+		return subSel;
+	}
+
+	private int subRowY(int top) {
+		return top + SCHIP_H + 6 + SCARD_H + 6;
+	}
 	private static final int SCHIP_H = 16;
 	private static final int SCARD_H = 46;
 
@@ -1337,7 +1391,7 @@ public class LunaClientScreen extends LunaScreenBase {
 	}
 
 	private int serverHeadH() {
-		return serverView() && !serverGroups().isEmpty() ? SCHIP_H + 6 + SCARD_H + 10 : 0;
+		return serverView() && !serverGroups().isEmpty() ? SCHIP_H + 6 + SCARD_H + 10 + (hasSubs() ? SUB_H + 6 : 0) : 0;
 	}
 
 	/** 서버 이름 → {주소, 주소에 들어 있으면 접속 중으로 보는 낱말}. 모르는 서버는 null. */
@@ -1411,6 +1465,20 @@ public class LunaClientScreen extends LunaScreenBase {
 					: "관리자 전용 | 누르면 싱글 월드에서도 너굴마을 기능을 켭니다";
 			}
 		}
+		if (hasSubs()) {
+			String cs = currentSub() == null ? "전체" : currentSub();
+			int qx = contentX;
+			int qy = subRowY(top);
+			for (String s : subList()) {
+				int qw = gWidth(s) + 16;
+				boolean qsel = s.equals(cs);
+				boolean qhov = LunaDraw.in(mouseX, mouseY, qx, qy, qw, SUB_H);
+				LunaDraw.roundRect(ctx, qx, qy, qw, SUB_H, SUB_H / 2, qsel ? ACC : qhov ? LINE_HOV : LINE);
+				LunaDraw.roundRect(ctx, qx + 1, qy + 1, qw - 2, SUB_H - 2, SUB_H / 2 - 1, qsel ? LunaDraw.lerpColor(CARD_C, ACC, 0.12f) : CARD_C);
+				gText(ctx, s, qx + 8, qy, SUB_H, qsel || qhov ? WHITE : GRAY);
+				qx += qw + 5;
+			}
+		}
 	}
 
 	/** 49-432차: 관리자 "싱글에서도 켜기" 버튼 자리(이번 프레임, 없으면 null). */
@@ -1430,11 +1498,28 @@ public class LunaClientScreen extends LunaScreenBase {
 			int w = serverChipW(g);
 			if (LunaDraw.in(mouseX, mouseY, x, top, w, SCHIP_H)) {
 				serverSel = g;
+				subSel = null;
 				pageDir = 0;
 				LunaDraw.resetAnim("page:grid");
 				return true;
 			}
 			x += w + 5;
+		}
+		if (hasSubs()) {
+			int sx = contentX;
+			int sy = subRowY(top);
+			for (String s : subList()) {
+				int sw = gWidth(s) + 16;
+				if (LunaDraw.in(mouseX, mouseY, sx, sy, sw, SUB_H)) {
+					subSel = s;
+					scroll = 0;
+					scrollTarget = 0;
+					pageDir = 0;
+					LunaDraw.resetAnim("page:grid");
+					return true;
+				}
+				sx += sw + 5;
+			}
 		}
 		return mouseY < top + serverHeadH();
 	}

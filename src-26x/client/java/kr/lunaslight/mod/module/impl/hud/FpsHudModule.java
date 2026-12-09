@@ -40,7 +40,7 @@ public class FpsHudModule extends Module {
 	public FpsHudModule() {
 		super("fps_hud", "FPS", ModuleCategory.HUD, "초당 프레임");
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 4, 4)));
+			HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 1)));
 		textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 		colorByValue = register(new BooleanSetting("color_by_value", "값별 색", "FPS가 낮아질수록 초록에서 노랑, 빨강으로 바뀝니다.", false));
 		enableHudStyle();

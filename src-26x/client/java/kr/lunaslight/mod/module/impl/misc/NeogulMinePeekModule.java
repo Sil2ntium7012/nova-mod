@@ -25,7 +25,7 @@ import java.util.List;
 public class NeogulMinePeekModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 5, 64)));
+			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 64)));
 	private final BooleanSetting onlyMine = register(new BooleanSetting(
 			"only_mine", "광산에서만", "광산에 있을 때만 보여 줍니다.", true));
 	/** 49-623차(사용자: "광물 창고 좀 더 예쁘게나 배경 없이 리스트 형식으로 안 되나?"): 목록(기본) / 격자. */
@@ -52,7 +52,7 @@ public class NeogulMinePeekModule extends Module {
 			"columns", "한 줄 칸 수", "한 줄에 놓을 광물 수입니다.", 5, 3, 9, 1));
 	/** 49-823차(사용자: "광창은 이름 빼고 그림만 일단 하는 걸 기본으로, 따로 띄울 수 있게"): 목록 모양에서 이름 글자. */
 	private final BooleanSetting showNames = register(new BooleanSetting(
-			"show_names", "이름 표시", "목록에서 광물 이름을 보여 줍니다. 끄면 그림과 개수만 나옵니다.", false));
+			"show_names2", "이름 표시", "목록에서 광물 이름을 보여 줍니다. 끄면 그림과 개수만 나옵니다.", true));
 	/** 49-823차(사용자: "오팔 아쿠아마린 같은 보석 끌 수 있게, 기본 비활"): 보석 줄. */
 	private final BooleanSetting showGems = register(new BooleanSetting(
 			"show_gems", "보석 표시", "오팔 조각, 아쿠아마린, 루비 수정, 페리도트, 사파이어 줄을 보여 줍니다. 끄면 목록에서 빠집니다.", false));
@@ -274,36 +274,90 @@ public class NeogulMinePeekModule extends Module {
 		return n.replaceAll("\\[[^\\]]*\\]", "").trim();
 	}
 
-	/** 목록 크기 {폭, 높이}: 아이콘 12 + (이름) (+n) + 간격 + 개수 + (옆 분석 글). 아래 분석 글은 줄 높이만 늘린다. */
-	private int[] listSize(List<Object[]> items) {
-		boolean below = NeogulMineAnalysisModule.below();
-		boolean names = showNames.get();
-		int inner = LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()), countW = 0, sideW = 0, h = TITLE;
+	/** 안내 줄(켜 둔 분석 항목 이름)이 필요한가: 아래 모양이고 값이 있는 줄이 있을 때만. */
+	private String legendOf(List<Object[]> items) {
+		if (!NeogulMineAnalysisModule.below()) {
+			return null;
+		}
 		for (Object[] it : items) {
-			int w = names ? LunaDraw.width(client.font, shortName((String) it[1])) : 0;
+			if (extraOf(it) != null) {
+				return NeogulMineAnalysisModule.legend();
+			}
+		}
+		return null;
+	}
+
+	private int legendH(List<Object[]> items) {
+		return legendOf(items) != null ? 8 : 0;
+	}
+
+	/** 이름 칸 폭(이름을 켰을 때만, 이름 + (+n)). */
+	private int nameColW(List<Object[]> items) {
+		if (!showNames.get()) {
+			return 0;
+		}
+		int m = 0;
+		for (Object[] it : items) {
+			int w = LunaDraw.width(client.font, shortName((String) it[1]));
 			long[] g = gainOf(it);
 			if (g != null) {
-				w += (names ? 3 : 0) + LunaDraw.width(client.font, "+" + g[0]);
+				w += 3 + LunaDraw.width(client.font, "+" + g[0]);
 			}
-			inner = Math.max(inner, w);
-			countW = Math.max(countW, LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
-			String e = extraOf(it);
-			if (e != null) {
-				if (below) {
-					inner = Math.max(inner, Math.round(LunaDraw.width(client.font, e) * SMALL));
-				} else {
-					sideW = Math.max(sideW, LunaDraw.width(client.font, e));
+			m = Math.max(m, w);
+		}
+		return m;
+	}
+
+	private int countColW(List<Object[]> items) {
+		int m = 0;
+		for (Object[] it : items) {
+			m = Math.max(m, LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
+		}
+		return m;
+	}
+
+	private int sideColW(List<Object[]> items) {
+		int m = 0;
+		if (!NeogulMineAnalysisModule.below()) {
+			for (Object[] it : items) {
+				String e = extraOf(it);
+				if (e != null) {
+					m = Math.max(m, LunaDraw.width(client.font, e));
 				}
+			}
+		}
+		return m;
+	}
+
+	/** 목록 크기 {폭, 높이}: 아이콘 14 + (이름 칸) + 개수 칸 + (옆 분석 글). 아래 분석 글은 줄 높이만 늘린다. */
+	private int[] listSize(List<Object[]> items) {
+		boolean below = NeogulMineAnalysisModule.below();
+		int nameW = nameColW(items), countW = countColW(items), sideW = sideColW(items), h = TITLE + legendH(items);
+		int rowMax = 0;
+		for (Object[] it : items) {
+			int nw0 = showNames.get() ? LunaDraw.width(client.font, shortName((String) it[1])) + 4 : 0;
+			rowMax = Math.max(rowMax, nw0 + LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
+		}
+		int w = 14 + rowMax + (sideW > 0 ? sideW + 8 : 0);
+		w = Math.max(w, 14 + LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()) - 14);
+		String lg = legendOf(items);
+		if (lg != null) {
+			w = Math.max(w, 14 + Math.round(LunaDraw.width(client.font, lg) * SMALL));
+		}
+		for (Object[] it : items) {
+			String e = extraOf(it);
+			if (e != null && below) {
+				w = Math.max(w, 14 + Math.round(LunaDraw.width(client.font, e) * SMALL));
 			}
 			h += rowH(it);
 		}
-		return new int[]{14 + inner + 10 + countW + (sideW > 0 ? sideW + 8 : 0), h};
+		return new int[]{w, h};
 	}
 
 	/**
-	 * 49-623차: 목록 모양 - 배경 없이(설정으로 판 깔기) 줄마다 [아이콘 0.75배] (이름) (+n 초록) ...... 개수(찰수록 초록 → 빨강).
-	 * 오른쪽에 두면 거울처럼(개수가 왼쪽, 아이콘이 오른쪽 끝).
-	 * 49-823차: 이름은 설정(기본 꺼짐), 광물 분석 글은 개수 옆(오른쪽 끝) 또는 줄 아래 작은 글씨.
+	 * 49-623차: 목록 모양 - 배경 없이(설정으로 판 깔기) 줄마다 [아이콘 0.75배] (이름) 개수(찰수록 초록 → 빨강) (옆 분석 글).
+	 * 오른쪽에 두면 거울처럼. 49-823차: 이름은 설정(기본 꺼짐)이고 개수는 아이콘 바로 옆에 붙는다.
+	 * 광물 분석 글은 기본으로 줄 아래 작은 회색 글씨(옆으로 고르면 개수 오른쪽).
 	 */
 	private void drawList(GuiGraphicsExtractor ctx, int x, int y, int w, int h, List<Object[]> items, boolean bg, boolean right) {
 		if (bg) {
@@ -320,17 +374,23 @@ public class NeogulMinePeekModule extends Module {
 			int sw0 = LunaDraw.width(client.font, st);
 			LunaCompat.drawHudText(ctx, client.font, st, right ? x + w - tw - 5 - sw0 : x + tw + 5, y + 1, 0xFFFF9A9C);
 		}
-		int sideW = 0;
-		if (!below) {
-			for (Object[] it0 : items) {
-				String e = extraOf(it0);
-				if (e != null) {
-					sideW = Math.max(sideW, LunaDraw.width(client.font, e));
-				}
+		int nameW = nameColW(items), countW = countColW(items), sideW = sideColW(items);
+		String legend = legendOf(items);
+		int ryStart = y + TITLE;
+		if (legend != null) {
+			LunaCompat.guiPush(ctx);
+			try {
+				int lw = Math.round(LunaDraw.width(client.font, legend) * SMALL);
+				LunaCompat.guiTranslate(ctx, right ? x + w - lw : x, ryStart);
+				LunaCompat.guiScale(ctx, SMALL, SMALL);
+				LunaCompat.drawHudText(ctx, client.font, legend, 0, 0, 0xFF7C8594);
+			} finally {
+				LunaCompat.guiPop(ctx);
 			}
+			ryStart += 8;
 		}
 		long now = System.currentTimeMillis();
-		int ry = y + TITLE;
+		int ry = ryStart;
 		for (int i = 0; i < items.size(); i++) {
 			Object[] it = items.get(i);
 			int ix = right ? x + w - 12 : x;
@@ -342,49 +402,51 @@ public class NeogulMinePeekModule extends Module {
 			} finally {
 				LunaCompat.guiPop(ctx);
 			}
+			int ty = ry + 2;
+			int off = 14;   // 아이콘에서 안쪽으로 뗀 거리
 			String name = shortName((String) it[1]);
 			int nw = names ? LunaDraw.width(client.font, name) : 0;
-			int ty = ry + 2;
-			int nx = right ? x + w - 14 - nw : x + 14;
+			int nameX = right ? x + w - off - nw : x + off;
 			if (names) {
-				LunaCompat.drawHudText(ctx, client.font, name, nx, ty, 0xFFF2F4F7);
+				LunaCompat.drawHudText(ctx, client.font, name, nameX, ty, 0xFFF2F4F7);
 			}
+			int n = (Integer) it[2], max = (Integer) it[3];
+			String c = String.format("%,d", n);
+			int cw = LunaDraw.width(client.font, c);
+			// 개수는 이름(없으면 아이콘) 바로 뒤에 붙인다
+			int cx0 = names ? (right ? nameX - 4 - cw : nameX + nw + 4) : (right ? x + w - off - cw : x + off);
+			LunaCompat.drawHudText(ctx, client.font, c, cx0, ty, fillColor(n, max));
 			long[] g = gainOf(it);
 			if (g != null) {
 				long age = now - g[1];
 				float a = it.length > 4 ? 1f : age < 1700 ? 1f : Math.max(0f, (2500 - age) / 800f);
 				String plus = "+" + g[0];
 				int pw = LunaDraw.width(client.font, plus);
-				int gap = names ? 3 : 0;
+				int px = right ? cx0 - 3 - pw : cx0 + cw + 3;
 				float base = LunaDraw.alpha();
 				LunaDraw.setAlpha(base * a);
 				try {
-					LunaCompat.drawHudText(ctx, client.font, plus, right ? nx - gap - pw : nx + nw + gap, ty, 0xFF7EE08A);
+					LunaCompat.drawHudText(ctx, client.font, plus, px, ty, 0xFF7EE08A);
 				} finally {
 					LunaDraw.setAlpha(base);
 				}
 			}
-			int n = (Integer) it[2], max = (Integer) it[3];
-			String c = String.format("%,d", n);
-			int cw = LunaDraw.width(client.font, c);
-			int side = sideW > 0 ? sideW + 8 : 0;
-			int cx0 = right ? x + side : x + w - side - cw;
-			LunaCompat.drawHudText(ctx, client.font, c, cx0, ty, fillColor(n, max));
 			String e = extraOf(it);
 			if (e != null) {
 				if (below) {
 					LunaCompat.guiPush(ctx);
 					try {
 						int ew = Math.round(LunaDraw.width(client.font, e) * SMALL);
-						LunaCompat.guiTranslate(ctx, right ? x + w - 14 - ew : x + 14, ry + ROW - 1);
+						LunaCompat.guiTranslate(ctx, right ? x + w - off - ew : x + off, ry + ROW - 2);
 						LunaCompat.guiScale(ctx, SMALL, SMALL);
-						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFFFF9F43);
+						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFF9AA4B2);
 					} finally {
 						LunaCompat.guiPop(ctx);
 					}
 				} else {
 					int ew = LunaDraw.width(client.font, e);
-					LunaCompat.drawHudText(ctx, client.font, e, right ? x : x + w - ew, ty, 0xFFFF9F43);
+					int sx = right ? cx0 - 8 - ew : cx0 + cw + 8;
+					LunaCompat.drawHudText(ctx, client.font, e, sx, ty, 0xFF9AA4B2);
 				}
 			}
 			ry += rowH(it);

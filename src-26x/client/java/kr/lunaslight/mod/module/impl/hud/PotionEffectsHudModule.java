@@ -50,7 +50,7 @@ public class PotionEffectsHudModule extends Module {
 	public PotionEffectsHudModule() {
 		super("potion_effects_hud", "효과", ModuleCategory.HUD, "걸린 포션 효과와 남은 시간");
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 4, 112)));
+			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 1, 112)));
 		textColor = register(new ColorSetting("text_color", "글자 색", "글자의 색입니다.", LunaTheme.HUD_TEXT_DEFAULT));
 		showDuration = register(new BooleanSetting("show_duration", "남은 시간", "효과의 남은 시간을 표시합니다.", true));
 		showIcons = register(new BooleanSetting("show_icons", "아이콘", "효과 아이콘을 표시합니다.", true));

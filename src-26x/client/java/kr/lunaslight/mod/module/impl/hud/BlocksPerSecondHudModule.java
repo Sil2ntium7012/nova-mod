@@ -23,7 +23,7 @@ public class BlocksPerSecondHudModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
 			"position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 4, 41)));
+			HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 1, 41)));
 
 	private final ColorSetting textColor = register(new ColorSetting(
 			"text_color", "글자 색", "글자의 색입니다.", 0xFFFFFFFF));

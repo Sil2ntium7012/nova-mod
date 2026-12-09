@@ -45,6 +45,8 @@ public final class NeogulDungeonHud {
 
 	/** 기능(모듈) - 꺼져 있어도 틱을 돌려 원래 HUD로 되돌려야 해서 따로 묻는다. */
 	public static volatile java.util.function.BooleanSupplier enabled = () -> false;
+	/** 49-824차: 스킬 카드 묶음 이동 [가로, 세로(위쪽 +)]. */
+	public static volatile java.util.function.Supplier<int[]> skillOffset = () -> new int[] {0, 0};
 	private static boolean registered;
 
 	public static synchronized void init() {
@@ -1233,7 +1235,9 @@ public final class NeogulDungeonHud {
 		int left = (n + 1) / 2;
 		int[] xs = new int[n];
 		int[] ys = new int[n];
-		int top = B - 57;   // 49-553차: 카드(20) + 1 + 키캡(12) 바닥이 핫바 선택 테두리 바로 위(키캡이 카드를 안 가림)
+		int[] off = skillOffset.get();
+		cx += off[0];
+		int top = B - 57 - off[1];   // 49-553차: 카드(20) + 1 + 키캡(12) 바닥이 핫바 선택 테두리 바로 위(키캡이 카드를 안 가림)
 		// 하트 가운데에서 32, 56, 80 … 떨어진 자리(카드 20 + 틈 4)
 		for (int i = 0; i < left; i++) {
 			xs[i] = cx + 1 - 32 - 24 * (left - 1 - i);   // 왼쪽: 바깥 → 안쪽 순서

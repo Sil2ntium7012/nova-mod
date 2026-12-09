@@ -24,7 +24,7 @@ import java.util.List;
 public class NeogulEmberModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "표시 위치입니다. 기본은 왼쪽 위 서버 상자 바로 아래입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 5, 62)));
+			"position", "위치", "표시 위치입니다. 기본은 왼쪽 위 서버 상자 바로 아래입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 62)));
 
 	private static final int BG = 0xE6493524, EDGE = 0xFF7D6142, TEXT = 0xFFF5E9D2, DIM = 0xFFC9B48E;
 

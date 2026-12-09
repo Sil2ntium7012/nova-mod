@@ -46,7 +46,7 @@ public class ArmorHudModule extends Module {
 		super("armor_hud", "갑옷", ModuleCategory.HUD, "착용한 갑옷, 손에 든 도구, 보조손 아이템");
 		// 49-22차: 기본 위치 오른쪽 아래 모서리(사용자 요청) - 키스트로크는 그 왼쪽으로 옮김
 		position = register(new PositionSetting("position", "위치", "표시 위치입니다.",
-			HudPosition.of(HudPosition.Anchor.BOTTOM_RIGHT, 6, 6)));
+			HudPosition.of(HudPosition.Anchor.BOTTOM_RIGHT, 1, 1)));
 		// 49-725차(사용자: "갑옷 정보에 메인 손에 들린 도구도 내구도 보이게"): 손에 든 것(내구도가 있는 도구일 때만)
 		showMainhand = register(new BooleanSetting("show_mainhand", "손에 든 도구", "손에 든 도구도 내구도와 함께 표시합니다. 내구도가 없는 것은 안 보입니다.", true));
 		showOffhand = register(new BooleanSetting("show_offhand", "보조손", "보조손 아이템도 표시합니다.", true));

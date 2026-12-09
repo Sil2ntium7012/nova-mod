@@ -40,7 +40,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class NowPlayingModule extends Module {
 
 	private final PositionSetting position = register(new PositionSetting(
-			"position", "위치", "노래 표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_LEFT, 4, 4)));
+			"position", "위치", "노래 표시가 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.BOTTOM_LEFT, 1, 1)));
 	private final BooleanSetting artist = register(new BooleanSetting(
 			"artist", "가수", "곡 제목 뒤에 가수(채널) 이름을 같이 보여 줍니다.", true));
 	// 49-195차(사용자: "노래 멈춰도 표시가 기본 기능으로"): [멈춰도 표시] 설정을 빼고 일시정지 중에도 늘 보여 준다.
