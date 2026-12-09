@@ -24,7 +24,14 @@ public class NeogulMineMapModule extends Module {
 	private final BooleanSetting north = register(new BooleanSetting(
 			"north_lock", "북쪽 고정", "미니맵이 돌지 않고 북쪽이 항상 위입니다(광산에 있는 동안).", true));
 	private final BooleanSetting showY = register(new BooleanSetting(
-			"show_y", "Y 좌표", "미니맵 왼쪽 위에 지금 높이(Y)만 표시합니다.", true));
+			"show_y", "Y 좌표", "미니맵 아래 좌표 줄을 지우고 지금 높이(Y)만 표시합니다.", true));
+
+	private final BooleanSetting face = register(new BooleanSetting(
+			"face", "내 위치를 얼굴로", "미니맵 가운데 내 위치를 화살표 대신 내 얼굴(초록 테두리)로 표시합니다.", true));
+	private final kr.lunaslight.mod.module.setting.IntSetting faceDx = register(new kr.lunaslight.mod.module.setting.IntSetting(
+			"face_dx", "얼굴 가로 보정", "얼굴이 지도 가운데에서 어긋나 보이면 좌우로 맞춥니다.", 0, -40, 40, 1));
+	private final kr.lunaslight.mod.module.setting.IntSetting faceDy = register(new kr.lunaslight.mod.module.setting.IntSetting(
+			"face_dy", "얼굴 세로 보정", "얼굴이 지도 가운데에서 어긋나 보이면 위아래로 맞춥니다.", 0, -40, 40, 1));
 
 	public NeogulMineMapModule() {
 		super("neogul_mine_map", "광산 미니맵 연동", ModuleCategory.SERVER,
@@ -43,8 +50,8 @@ public class NeogulMineMapModule extends Module {
 		XaeroMineMap.noCompass = act && noCompass.get();
 		XaeroMineMap.northLock = act && north.get();
 		XaeroMineMap.showY = act && showY.get();
-		if (on) {
-			XaeroMineMap.ensureInstalled();
-		}
+		XaeroMineMap.face = act && face.get();
+		XaeroMineMap.faceDx = faceDx.get();
+		XaeroMineMap.faceDy = faceDy.get();
 	}
 }

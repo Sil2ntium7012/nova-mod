@@ -28,17 +28,24 @@ public abstract class XaeroMinimapMixin {
 	}
 
 	@Inject(method = DESC, at = @At("RETURN"), require = 0, remap = false)
-	private void lunaslight$drawY(@Coerce Object session, @Coerce Object rc, GuiGraphicsExtractor g, float pt, CallbackInfo ci) {
-		if (!XaeroMineMap.showY || XaeroMineMap.hideMap) {
+	private void lunaslight$drawFace(@Coerce Object session, @Coerce Object rc, GuiGraphicsExtractor g, float pt, CallbackInfo ci) {
+		if (!XaeroMineMap.face || XaeroMineMap.hideMap) {
 			return;
 		}
 		try {
 			Minecraft mc = Minecraft.getInstance();
-			int[] p = XaeroMineMap.posOf(rc);
+			int[] p = XaeroMineMap.sizeOf(rc);
 			if (p == null || mc.player == null) {
 				return;
 			}
-			LunaCompat.drawHudText(g, mc.font, "Y " + mc.player.getBlockY(), p[0] + 3, p[1] + 3, 0xFFFFFFFF);
+			var skin = LunaCompat.playerSkinTexture(mc);
+			if (skin == null) {
+				return;
+			}
+			int size = 12;
+			int cx = p[0] + p[2] / 2 + XaeroMineMap.faceDx, cy = p[1] + p[3] / 2 + XaeroMineMap.faceDy;
+			g.fill(cx - size / 2 - 1, cy - size / 2 - 1, cx + size / 2 + 1, cy + size / 2 + 1, 0xFF6BE06B);
+			kr.lunaslight.mod.gui.LunaGfx.drawPlayerFace(g, skin, cx - size / 2, cy - size / 2, size, 0xFFFFFFFF);
 		} catch (Throwable ignored) {
 		}
 	}

@@ -76,7 +76,12 @@
         "AfkPlayerMixin",
         "XaeroMinimapMixin",
         "XaeroCompassMixin",
-        "XaeroRadarListMixin"
+        "XaeroRadarListMixin",
+        "XaeroNorthMixin",
+        "XaeroRenderAngleMixin",
+        "XaeroNorthConfigMixin",
+        "XaeroArrowMixin",
+        "XaeroCoordsMixin"
     ],
     "injectors": {
         "defaultRequire": 1

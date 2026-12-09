@@ -44,17 +44,9 @@ public class NeogulMineAnalysisModule extends Module {
 			"y", "나오는 높이(Y)", "그 광물이 나온 높이 범위입니다. 8번 넘게 캐서 쌓이면 나오고, 많이 쌓일수록 정확해집니다.", true));
 	private final BooleanSetting showAvg = register(new BooleanSetting(
 			"avg", "한 번에 나오는 개수", "한 번 캘 때 보통 몇 개 나오는지(평균)입니다. 5번 넘게 캐면 나옵니다.", true));
-	private final BooleanSetting showCount = register(new BooleanSetting(
-			"count", "캔 횟수", "누적으로 몇 번 캤는지입니다.", true));
 
-	private final BooleanSetting showDia = register(new BooleanSetting(
-			"dia_mine", "다이아 광산에서 캔 횟수", "그 광물을 다이아 광산(다이아 광맥)에서 몇 번 캤는지입니다.", true));
-	private final BooleanSetting showMoney = register(new BooleanSetting(
-			"money", "금액 비중", "여태 얻은 광물 전체 판매 금액 가운데 이 광물이 차지하는 비율입니다(가격을 아는 광물끼리만).", true));
 	private final BooleanSetting showStored = register(new BooleanSetting(
-			"stored", "창고 금액", "광물 창고에 쌓인 이 광물을 판매가로 쳤을 때의 금액입니다.", true));
-	private final BooleanSetting showExp = register(new BooleanSetting(
-			"exp", "경험치 비중", "여태 얻은 광물로 받은 채광 경험치 전체 가운데 이 광물이 차지하는 비율입니다(위키 개당 경험치 기준).", true));
+			"stored", "판매 금액", "광물 창고에 쌓인 이 광물을 전부 팔면 받는 금액입니다(판매가를 아는 광물만).", true));
 
 	// 낱개 판매가(원). 위키 2026-12-08 밸런스 패치(채광 전리품 판매가 인하) 기준. 목록에 없는 광물은 금액을 모른다.
 	private static final Map<String, Integer> PRICE = Map.ofEntries(
@@ -82,7 +74,7 @@ public class NeogulMineAnalysisModule extends Module {
 
 	public NeogulMineAnalysisModule() {
 		super("neogul_mine_analysis", "광물 분석", ModuleCategory.SERVER,
-				"광물 창고 미리보기 목록에 광물마다 요리용 석탄 확률, 나오는 높이, 한 번에 나오는 개수, 캔 횟수를 덧붙입니다 (광물 창고 미리보기가 켜져 있어야 합니다)");
+				"광물 창고 미리보기 목록에 광물마다 요리용 석탄 확률(이름 옆), 나오는 높이, 한 번에 나오는 개수, 판매 금액을 덧붙입니다 (광물 창고 미리보기가 켜져 있어야 합니다)");
 		serverGroup("너굴마을");
 		newFeature("49-823");
 		instance = this;
@@ -100,122 +92,60 @@ public class NeogulMineAnalysisModule extends Module {
 		return instance != null && instance.place.get() == Place.BELOW;
 	}
 
-	/** 이 광물 줄에 덧붙일 글(없으면 null). 이름은 창고 이름 그대로. */
+	/** 요리용 석탄 확률(광물 이름 옆에 붙임). 모르거나 꺼져 있으면 null. */
+	public static String coal(String name) {
+		NeogulMineAnalysisModule m = instance;
+		if (m == null || !m.isEnabled() || name == null || !m.showCoal.get()) {
+			return null;
+		}
+		if ("돌".equals(NeogulMineModule.statNameOf(name))) {
+			return null;   // 49-824차: 돌은 분석 정보를 안 보여 줌
+		}
+		return NeogulMineModule.coalRate(name);
+	}
+
+	/**
+	 * 이 광물 줄 아래에 덧붙일 글(없으면 null). 항목마다 이름표와 색을 붙인다: 높이(하늘색), 평균(연두), 판매(금색).
+	 * 49-824차(사용자: "Y좌표, 평균 몇 개, 판매 금액만 - 각각 뭔지 잘 보이게"): 횟수, 다이아 광산, 경험치, 금액 비중은 뺐다.
+	 */
 	public static String line(String name, int stored) {
 		NeogulMineAnalysisModule m = instance;
 		if (m == null || !m.isEnabled() || name == null) {
 			return null;
 		}
 		String sn = NeogulMineModule.statNameOf(name);
-		List<String> p = new ArrayList<>();
-		boolean any = false;
-		// 이름표 없이 값만(앞에 한 번 표시하는 안내 줄과 같은 순서). 모르는 값은 "-"
-		if (m.showCoal.get()) {
-			String r = NeogulMineModule.coalRate(name);
-			any |= r != null;
-			p.add(r != null ? r : "-");
-		}
-		if (m.showY.get()) {
-			String y = NeogulMineAnalysis.yRange(sn);
-			any |= y != null;
-			p.add(y != null ? y : "-");
-		}
-		if (m.showAvg.get()) {
-			double a = NeogulMineAnalysis.avg(sn);
-			any |= a >= 0;
-			p.add(a >= 0 ? (Math.abs(a - Math.rint(a)) < 0.05 ? String.valueOf((long) Math.rint(a)) : String.format("%.1f", a)) : "-");
-		}
-		if (m.showCount.get()) {
-			long n = NeogulMineAnalysis.events(sn);
-			any |= n > 0;
-			p.add(n > 0 ? String.format("%,d", n) : "-");
-		}
-		if (m.showDia.get()) {
-			long n = NeogulMineAnalysis.diaEvents(sn);
-			any |= n > 0;
-			p.add(n > 0 ? String.format("%,d", n) : "-");
-		}
-		Map<String, Long> qty = null;
-		if (m.showMoney.get() || m.showExp.get()) {
-			qty = NeogulMineModule.totalQtyByStat();
-		}
-		Integer price = PRICE.get(sn);
-		if (m.showMoney.get()) {
-			String v = "-";
-			if (price != null && qty != null) {
-				long mine = qty.getOrDefault(sn, 0L) * price, all = 0;
-				for (var e : PRICE.entrySet()) {
-					all += qty.getOrDefault(e.getKey(), 0L) * e.getValue();
-				}
-				if (all > 0 && mine > 0) {
-					v = pct(mine * 100.0 / all);
-					any = true;
-				}
-			}
-			p.add(v);
-		}
-		if (m.showStored.get()) {
-			String v = "-";
-			if (price != null && stored > 0) {
-				v = won((long) stored * price);
-				any = true;
-			}
-			p.add(v);
-		}
-		if (m.showExp.get()) {
-			String v = "-";
-			Integer xp = EXP.get(sn);
-			if (xp != null && qty != null) {
-				long mine = qty.getOrDefault(sn, 0L) * xp, all = 0;
-				for (var e : EXP.entrySet()) {
-					all += qty.getOrDefault(e.getKey(), 0L) * e.getValue();
-				}
-				if (all > 0 && mine > 0) {
-					v = pct(mine * 100.0 / all);
-					any = true;
-				}
-			}
-			p.add(v);
-		}
-		return !any ? null : String.join("  ", p);
-	}
-
-	/** 값 줄 위에 한 번만 보여 줄 안내(켜 둔 항목 이름, 값과 같은 순서). 켠 항목이 없으면 null. */
-	public static String legend() {
-		NeogulMineAnalysisModule m = instance;
-		if (m == null || !m.isEnabled()) {
+		if ("돌".equals(sn)) {
 			return null;
 		}
 		List<String> p = new ArrayList<>();
-		if (m.showCoal.get()) {
-			p.add("석탄");
-		}
 		if (m.showY.get()) {
-			p.add("높이");
+			String y = NeogulMineAnalysis.yRange(sn);
+			if (y != null) {
+				p.add("§b높이 §f" + y);
+			}
 		}
 		if (m.showAvg.get()) {
-			p.add("평균");
-		}
-		if (m.showCount.get()) {
-			p.add("횟수");
-		}
-		if (m.showDia.get()) {
-			p.add("다광");
-		}
-		if (m.showMoney.get()) {
-			p.add("금액");
+			double a = NeogulMineAnalysis.avg(sn);
+			if (a >= 0) {
+				p.add("§a평균 §f" + (Math.abs(a - Math.rint(a)) < 0.05 ? String.valueOf((long) Math.rint(a)) : String.format("%.1f", a)) + "개");
+			}
 		}
 		if (m.showStored.get()) {
-			p.add("창고");
+			Integer price = PRICE.get(sn);
+			if (price != null && stored > 0) {
+				p.add("§6판매 §f" + won((long) stored * price));
+			}
 		}
-		if (m.showExp.get()) {
-			p.add("경험치");
-		}
-		return p.isEmpty() ? null : String.join("  ", p);
+		return p.isEmpty() ? null : String.join("   ", p);
+	}
+
+	/** 이름표를 값마다 붙이므로 따로 안내 줄은 없다. */
+	public static String legend() {
+		return null;
 	}
 
 	/** 미리보기용 예시 글. */
 	public static String sampleLine() {
-		return "3.2%  -12~34  2.3  480  35  12%  123.4만원  8%";
+		return "§b높이 §f-12~34   §a평균 §f2.3개   §6판매 §f123.4만원";
 	}
 }

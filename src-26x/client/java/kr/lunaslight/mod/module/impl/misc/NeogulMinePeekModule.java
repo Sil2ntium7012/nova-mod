@@ -261,13 +261,16 @@ public class NeogulMinePeekModule extends Module {
 		if (!NeogulMineAnalysisModule.on()) {
 			return null;
 		}
+		if (it.length > 5 && "돌".equals(it[1])) {
+			return null;   // 49-824차: 돌은 분석 정보 없음(미리보기 예시도)
+		}
 		return it.length > 5 ? (String) it[5] : NeogulMineAnalysisModule.line((String) it[1], (Integer) it[2]);
 	}
 
-	private static final float SMALL = 0.7f;
+	private static final float SMALL = 0.85f;
 
 	private int rowH(Object[] it) {
-		return NeogulMineAnalysisModule.below() && extraOf(it) != null ? ROW + 8 : ROW;
+		return NeogulMineAnalysisModule.below() && extraOf(it) != null ? ROW + 9 : ROW;
 	}
 
 	private static String shortName(String n) {
@@ -336,7 +339,10 @@ public class NeogulMinePeekModule extends Module {
 		int rowMax = 0;
 		for (Object[] it : items) {
 			int nw0 = showNames.get() ? LunaDraw.width(client.font, shortName((String) it[1])) + 4 : 0;
-			rowMax = Math.max(rowMax, nw0 + LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
+			String coal0 = it.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(it[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) it[1]);
+			long[] g0 = gainOf(it);
+			int extra0 = (coal0 != null ? 8 + LunaDraw.width(client.font, "\u00a77석탄 \u00a7e" + coal0) : 0) + (g0 != null ? 3 + LunaDraw.width(client.font, "+" + g0[0]) : 0);
+			rowMax = Math.max(rowMax, nw0 + LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])) + extra0);
 		}
 		int w = 14 + rowMax + (sideW > 0 ? sideW + 8 : 0);
 		w = Math.max(w, 14 + LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()) - 14);
@@ -431,6 +437,15 @@ public class NeogulMinePeekModule extends Module {
 					LunaDraw.setAlpha(base);
 				}
 			}
+			// 49-824차(사용자: "요리용 석탄은 광물 옆으로 옛날처럼"): 개수(+n) 오른쪽에 노란 글씨로
+			String coal = it.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(it[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) it[1]);
+			if (coal != null) {
+				int gw = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
+				String ct = "§7석탄 §e" + coal;
+				int cwid = LunaDraw.width(client.font, ct);
+				int kx = right ? cx0 - gw - 8 - cwid : cx0 + cw + gw + 8;
+				LunaCompat.drawHudText(ctx, client.font, ct, kx, ty, 0xFFFFFFFF);
+			}
 			String e = extraOf(it);
 			if (e != null) {
 				if (below) {
@@ -439,14 +454,14 @@ public class NeogulMinePeekModule extends Module {
 						int ew = Math.round(LunaDraw.width(client.font, e) * SMALL);
 						LunaCompat.guiTranslate(ctx, right ? x + w - off - ew : x + off, ry + ROW - 2);
 						LunaCompat.guiScale(ctx, SMALL, SMALL);
-						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFF9AA4B2);
+						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFFFFFFFF);
 					} finally {
 						LunaCompat.guiPop(ctx);
 					}
 				} else {
 					int ew = LunaDraw.width(client.font, e);
 					int sx = right ? cx0 - 8 - ew : cx0 + cw + 8;
-					LunaCompat.drawHudText(ctx, client.font, e, sx, ty, 0xFF9AA4B2);
+					LunaCompat.drawHudText(ctx, client.font, e, sx, ty, 0xFFFFFFFF);
 				}
 			}
 			ry += rowH(it);

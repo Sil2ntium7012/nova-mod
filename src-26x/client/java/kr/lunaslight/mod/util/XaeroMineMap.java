@@ -28,6 +28,29 @@ public final class XaeroMineMap {
 	public static volatile boolean noCompass;
 	public static volatile boolean northLock;
 	public static volatile boolean showY;
+	/** 내 위치를 화살표 대신 얼굴로. */
+	public static volatile boolean face;
+	public static volatile int faceDx, faceDy;
+
+	private static volatile Object northOpt;
+	private static volatile boolean northLooked;
+
+	/** 이 Xaero 설정 항목이 "미니맵 북쪽 고정"인가. */
+	public static boolean isNorthOption(Object option) {
+		if (option == null) {
+			return false;
+		}
+		if (!northLooked) {
+			northLooked = true;
+			try {
+				northOpt = Class.forName("xaero.hud.minimap.common.config.option.MinimapProfiledConfigOptions", false, option.getClass().getClassLoader())
+					.getField("NORTH_LOCKED").get(null);
+			} catch (Throwable t) {
+				northOpt = null;
+			}
+		}
+		return option == northOpt;
+	}
 
 	private static boolean installTried;
 	private static int attempts;
@@ -67,6 +90,25 @@ public final class XaeroMineMap {
 			if (attempts > 200) {
 				LunaCompat.warnOnce("xaeroMineMap:install", t);
 			}
+		}
+	}
+
+	private static java.lang.reflect.Field fw, fh;
+
+	/** ModuleRenderContext 의 {x, y, w, h}. 못 읽으면 null. */
+	public static int[] sizeOf(Object rc) {
+		try {
+			int[] p = posOf(rc);
+			if (p == null) {
+				return null;
+			}
+			if (fw == null || fh == null) {
+				fw = rc.getClass().getField("w");
+				fh = rc.getClass().getField("h");
+			}
+			return new int[]{p[0], p[1], fw.getInt(rc), fh.getInt(rc)};
+		} catch (Throwable t) {
+			return null;
 		}
 	}
 
