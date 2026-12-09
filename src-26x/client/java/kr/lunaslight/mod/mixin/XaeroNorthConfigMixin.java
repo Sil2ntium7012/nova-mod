@@ -14,15 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class XaeroNorthConfigMixin {
 	@Inject(method = "getEffective(Lxaero/lib/common/config/option/ConfigOption;)Ljava/lang/Object;", at = @At("HEAD"), cancellable = true, require = 0)
 	private void lunaslight$northOption(@Coerce Object option, CallbackInfoReturnable<Object> cir) {
-		if (XaeroMineMap.northLock && XaeroMineMap.isNorthOption(option)) {
-			cir.setReturnValue(Boolean.TRUE);
+		Object v = XaeroMineMap.override(option);
+		if (v != null) {
+			cir.setReturnValue(v);
 		}
 	}
 
 	@Inject(method = "getEffective(Lxaero/lib/common/config/profile/ConfigProfile;Lxaero/lib/common/config/option/ConfigOption;)Ljava/lang/Object;", at = @At("HEAD"), cancellable = true, require = 0)
 	private void lunaslight$northOptionProfile(@Coerce Object profile, @Coerce Object option, CallbackInfoReturnable<Object> cir) {
-		if (XaeroMineMap.northLock && XaeroMineMap.isNorthOption(option)) {
-			cir.setReturnValue(Boolean.TRUE);
+		Object v = XaeroMineMap.override(option);
+		if (v != null) {
+			cir.setReturnValue(v);
 		}
 	}
 }

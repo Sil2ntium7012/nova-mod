@@ -30,10 +30,40 @@ public final class XaeroMineMap {
 	public static volatile boolean showY;
 	/** 내 위치를 화살표 대신 얼굴로. */
 	public static volatile boolean face;
+	/** 걸어온 길(발자취) 점 끄기. */
+	public static volatile boolean noTrail;
 	public static volatile int faceDx, faceDy;
 
 	private static volatile Object northOpt;
 	private static volatile boolean northLooked;
+
+	private static volatile Object footOpt;
+	private static volatile boolean footLooked;
+
+	/** 이 설정 항목을 덮어쓸 값(없으면 null = Xaero 값 그대로). */
+	public static Object override(Object option) {
+		if (option == null) {
+			return null;
+		}
+		if (northLock && isNorthOption(option)) {
+			return Boolean.TRUE;
+		}
+		if (noTrail) {
+			if (!footLooked) {
+				footLooked = true;
+				try {
+					footOpt = Class.forName("xaero.map.common.config.option.WorldMapProfiledConfigOptions", false, option.getClass().getClassLoader())
+						.getField("FOOTSTEPS").get(null);
+				} catch (Throwable t) {
+					footOpt = null;
+				}
+			}
+			if (footOpt != null && option == footOpt) {
+				return Boolean.FALSE;
+			}
+		}
+		return null;
+	}
 
 	/** 이 Xaero 설정 항목이 "미니맵 북쪽 고정"인가. */
 	public static boolean isNorthOption(Object option) {

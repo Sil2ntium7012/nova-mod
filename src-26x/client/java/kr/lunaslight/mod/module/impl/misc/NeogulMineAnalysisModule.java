@@ -121,19 +121,19 @@ public class NeogulMineAnalysisModule extends Module {
 		if (m.showY.get()) {
 			String y = NeogulMineAnalysis.yRange(sn);
 			if (y != null) {
-				p.add("§b높이 §f" + y);
+				p.add("높이 " + y);
 			}
 		}
 		if (m.showAvg.get()) {
 			double a = NeogulMineAnalysis.avg(sn);
 			if (a >= 0) {
-				p.add("§a평균 §f" + (Math.abs(a - Math.rint(a)) < 0.05 ? String.valueOf((long) Math.rint(a)) : String.format("%.1f", a)) + "개");
+				p.add("평균 " + (Math.abs(a - Math.rint(a)) < 0.05 ? String.valueOf((long) Math.rint(a)) : String.format("%.1f", a)) + "개");
 			}
 		}
 		if (m.showStored.get()) {
 			Integer price = PRICE.get(sn);
 			if (price != null && stored > 0) {
-				p.add("§6판매 §f" + won((long) stored * price));
+				p.add("판매 " + won((long) stored * price));
 			}
 		}
 		return p.isEmpty() ? null : String.join("   ", p);
@@ -146,6 +146,6 @@ public class NeogulMineAnalysisModule extends Module {
 
 	/** 미리보기용 예시 글. */
 	public static String sampleLine() {
-		return "§b높이 §f-12~34   §a평균 §f2.3개   §6판매 §f123.4만원";
+		return "높이 -12~34   평균 2.3개   판매 123.4만원";
 	}
 }

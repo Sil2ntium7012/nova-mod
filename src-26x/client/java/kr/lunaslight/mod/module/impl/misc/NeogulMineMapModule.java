@@ -27,11 +27,14 @@ public class NeogulMineMapModule extends Module {
 			"show_y", "Y 좌표", "미니맵 아래 좌표 줄을 지우고 지금 높이(Y)만 표시합니다.", true));
 
 	private final BooleanSetting face = register(new BooleanSetting(
-			"face", "내 위치를 얼굴로", "미니맵 가운데 내 위치를 화살표 대신 내 얼굴(초록 테두리)로 표시합니다.", true));
+			"face", "내 위치를 얼굴로", "미니맵 가운데 내 위치를 화살표 대신 작은 내 얼굴(초록 테두리)과 바라보는 방향 표시로 보여 줍니다.", true));
 	private final kr.lunaslight.mod.module.setting.IntSetting faceDx = register(new kr.lunaslight.mod.module.setting.IntSetting(
 			"face_dx", "얼굴 가로 보정", "얼굴이 지도 가운데에서 어긋나 보이면 좌우로 맞춥니다.", 0, -40, 40, 1));
 	private final kr.lunaslight.mod.module.setting.IntSetting faceDy = register(new kr.lunaslight.mod.module.setting.IntSetting(
 			"face_dy", "얼굴 세로 보정", "얼굴이 지도 가운데에서 어긋나 보이면 위아래로 맞춥니다.", 0, -40, 40, 1));
+
+	private final BooleanSetting noTrail = register(new BooleanSetting(
+			"no_trail", "걸어온 길 점 끄기", "미니맵에 붉은 점선으로 남는 지나온 길(발자취)을 숨깁니다(Xaero's WorldMap 설정).", true));
 
 	public NeogulMineMapModule() {
 		super("neogul_mine_map", "광산 미니맵 연동", ModuleCategory.SERVER,
@@ -51,6 +54,7 @@ public class NeogulMineMapModule extends Module {
 		XaeroMineMap.northLock = act && north.get();
 		XaeroMineMap.showY = act && showY.get();
 		XaeroMineMap.face = act && face.get();
+		XaeroMineMap.noTrail = act && noTrail.get();
 		XaeroMineMap.faceDx = faceDx.get();
 		XaeroMineMap.faceDy = faceDy.get();
 	}

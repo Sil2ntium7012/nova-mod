@@ -207,6 +207,11 @@ public class NeogulMineModule extends Module {
 					counts.put(e.getKey(), e.getValue().getAsInt());
 				}
 			}
+			if (o.has("maxes") && o.get("maxes").isJsonObject()) {   // 49-824차(사용자: "열어야 가득 찼다고 뜨고"): 한도도 기억해 둔다
+				for (var e : o.getAsJsonObject("maxes").entrySet()) {
+					maxes.put(e.getKey(), e.getValue().getAsInt());
+				}
+			}
 			if (o.has("icons")) {
 				for (var e : o.getAsJsonObject("icons").entrySet()) {
 					iconRaw.put(e.getKey(), e.getValue());
@@ -243,6 +248,11 @@ public class NeogulMineModule extends Module {
 				c.addProperty(e.getKey(), e.getValue());
 			}
 			o.add("counts", c);
+			JsonObject mxo = new JsonObject();
+			for (var e : maxes.entrySet()) {
+				mxo.addProperty(e.getKey(), e.getValue());
+			}
+			o.add("maxes", mxo);
 			var ops = ops();
 			iconJson.putAll(iconRaw);
 			if (ops != null) {
@@ -439,7 +449,10 @@ public class NeogulMineModule extends Module {
 					try {
 						found.put(name, Integer.parseInt(m.group(1).replace(",", "")));
 						if (m.group(2) != null) {
-							maxes.put(name, Integer.parseInt(m.group(2).replace(",", "")));
+							Integer oldMx = maxes.put(name, Integer.parseInt(m.group(2).replace(",", "")));
+							if (oldMx == null || !oldMx.equals(maxes.get(name))) {
+								markDirty();   // 49-824차: 새로 안 한도는 저장
+							}
 						}
 						stacks.put(name, st.copyWithCount(1));
 					} catch (NumberFormatException ignored) {

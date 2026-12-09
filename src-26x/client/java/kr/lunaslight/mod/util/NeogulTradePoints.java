@@ -212,9 +212,11 @@ public final class NeogulTradePoints {
 		try {
 			addPriceLines(stack, lines);
 			if (adv) {
-				String kn = stack.getItemName().getString();
+				// 49-824차(사용자: "이름이 중요한 게 아냐, 원래 도구가 곡괭이인지 아닌지 제대로 떠야 해"): 서버가 붙인 이름이 아니라
+				// 아이템 종류의 기본 이름(기본 상태 아이템에서 읽음)을 보여 준다.
+				String kn = stack.getItem().getDefaultInstance().getItemName().getString();
 				if (kn != null && !kn.isEmpty()) {
-					lines.add(Component.literal("아이템 " + kn).withColor(0x8A93A0));
+					lines.add(Component.literal("기본 아이템 " + kn).withColor(0x8A93A0));
 				}
 			}
 		} catch (Throwable t) {

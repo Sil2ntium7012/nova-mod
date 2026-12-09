@@ -55,7 +55,7 @@ public class NeogulMinePeekModule extends Module {
 			"show_names2", "이름 표시", "목록에서 광물 이름을 보여 줍니다. 끄면 그림과 개수만 나옵니다.", true));
 	/** 49-823차(사용자: "오팔 아쿠아마린 같은 보석 끌 수 있게, 기본 비활"): 보석 줄. */
 	private final BooleanSetting showGems = register(new BooleanSetting(
-			"show_gems", "보석 표시", "오팔 조각, 아쿠아마린, 루비 수정, 페리도트, 사파이어 줄을 보여 줍니다. 끄면 목록에서 빠집니다.", false));
+			"show_gems", "보석 표시", "오팔 조각, 아쿠아마린, 루비 수정, 페리도트, 사파이어 줄을 보여 줍니다. 끄면 목록에서 빠집니다.", true));   // 49-824차(사용자: "기본이 활성화여야지")
 
 	public NeogulMinePeekModule() {
 		super("neogul_mine_peek", "광물 창고 미리보기", ModuleCategory.SERVER, "광물 창고에 든 광물과 개수를 화면에 (광물 획득이 기억한 개수)");
@@ -75,14 +75,19 @@ public class NeogulMinePeekModule extends Module {
 		int g0 = 0x7EE08A, y0 = 0xF5D76E, r0 = 0xFF5C5C;
 		int a, b;
 		float k;
+		// 49-824차(사용자: "개별로, 꽉 차 가는 애가 빨강으로"): 절반까지는 초록, 80%까지 노랑, 95%부터 빨강(칸마다 자기 한도 기준)
 		if (t < 0.5f) {
 			a = g0;
+			b = g0;
+			k = 0f;
+		} else if (t < 0.8f) {
+			a = g0;
 			b = y0;
-			k = t / 0.5f;
+			k = (t - 0.5f) / 0.3f;
 		} else {
 			a = y0;
 			b = r0;
-			k = (t - 0.5f) / 0.5f;
+			k = Math.min(1f, (t - 0.8f) / 0.15f);
 		}
 		int r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
 		int gg = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
@@ -270,7 +275,7 @@ public class NeogulMinePeekModule extends Module {
 	private static final float SMALL = 0.85f;
 
 	private int rowH(Object[] it) {
-		return NeogulMineAnalysisModule.below() && extraOf(it) != null ? ROW + 9 : ROW;
+		return NeogulMineAnalysisModule.below() && extraOf(it) != null ? ROW + 12 : ROW;
 	}
 
 	private static String shortName(String n) {
@@ -341,7 +346,7 @@ public class NeogulMinePeekModule extends Module {
 			int nw0 = showNames.get() ? LunaDraw.width(client.font, shortName((String) it[1])) + 4 : 0;
 			String coal0 = it.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(it[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) it[1]);
 			long[] g0 = gainOf(it);
-			int extra0 = (coal0 != null ? 8 + LunaDraw.width(client.font, "\u00a77석탄 \u00a7e" + coal0) : 0) + (g0 != null ? 3 + LunaDraw.width(client.font, "+" + g0[0]) : 0);
+			int extra0 = (coal0 != null ? 8 + LunaDraw.width(client.font, coal0) : 0) + (g0 != null ? 3 + LunaDraw.width(client.font, "+" + g0[0]) : 0);
 			rowMax = Math.max(rowMax, nw0 + LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])) + extra0);
 		}
 		int w = 14 + rowMax + (sideW > 0 ? sideW + 8 : 0);
@@ -441,10 +446,10 @@ public class NeogulMinePeekModule extends Module {
 			String coal = it.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(it[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) it[1]);
 			if (coal != null) {
 				int gw = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
-				String ct = "§7석탄 §e" + coal;
+				String ct = coal;
 				int cwid = LunaDraw.width(client.font, ct);
 				int kx = right ? cx0 - gw - 8 - cwid : cx0 + cw + gw + 8;
-				LunaCompat.drawHudText(ctx, client.font, ct, kx, ty, 0xFFFFFFFF);
+				LunaCompat.drawHudText(ctx, client.font, ct, kx, ty, 0xFFE6D8A0);   // 파스텔 노랑
 			}
 			String e = extraOf(it);
 			if (e != null) {
@@ -454,7 +459,7 @@ public class NeogulMinePeekModule extends Module {
 						int ew = Math.round(LunaDraw.width(client.font, e) * SMALL);
 						LunaCompat.guiTranslate(ctx, right ? x + w - off - ew : x + off, ry + ROW - 2);
 						LunaCompat.guiScale(ctx, SMALL, SMALL);
-						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFFFFFFFF);
+						drawParts(ctx, e);
 					} finally {
 						LunaCompat.guiPop(ctx);
 					}
@@ -465,6 +470,20 @@ public class NeogulMinePeekModule extends Module {
 				}
 			}
 			ry += rowH(it);
+		}
+	}
+
+	/** 광물 아래 분석 줄: "높이 9~29   평균 5.7개   판매 4.7만원" - 이름표마다 파스텔 색, 값은 연한 흰색. */
+	private void drawParts(GuiGraphicsExtractor ctx, String e) {
+		int x = 0;
+		for (String part : e.split("   ")) {
+			int sp = part.indexOf(' ');
+			String label = sp < 0 ? part : part.substring(0, sp), val = sp < 0 ? "" : part.substring(sp + 1);
+			int lc = label.equals("높이") ? 0xFF9CC4DC : label.equals("평균") ? 0xFFA9D2A4 : 0xFFE0C58E;
+			LunaCompat.drawHudText(ctx, client.font, label, x, 0, lc);
+			x += LunaDraw.width(client.font, label) + 3;
+			LunaCompat.drawHudText(ctx, client.font, val, x, 0, 0xFFD9DEE5);
+			x += LunaDraw.width(client.font, val) + 9;
 		}
 	}
 
