@@ -89,6 +89,8 @@ public class LunarisLinkModule extends Module {
 			a.add(max);
 			a.add(ptT);   // 49-789차: 플레이타임(접속 ms, 그중 잠수 ms)
 			a.add(ptA);
+			a.add(tickets);   // 49-821차: 티켓 사용, 얻은 잉걸불(7, 8번째)
+			a.add(embers);
 			h.add(day, a);
 			String cut = LocalDate.now(KST).minusDays(7).toString();
 			for (String k : new java.util.ArrayList<>(h.keySet())) {
@@ -168,7 +170,7 @@ public class LunarisLinkModule extends Module {
 	 * 49-743차(사용자: "디코 쪽 관련 업뎃은 연동한 사람들한테 지속적으로 업데이트 요청 메시지"): 모드 빌드 번호. 신호마다 "b"로 보내고,
 	 * 새 릴리스가 있으면(ModUpdateBanner) "od":true. 봇(modupdate.js REQ)이 이보다 낮거나 od면 업데이트해 달라고 DM. 모드를 올릴 때 둘을 같이 올릴 것.
 	 */
-	public static final int BUILD = 756;
+	public static final int BUILD = 757;
 
 	private static void stamp(JsonObject p) {
 		p.addProperty("b", BUILD);
@@ -182,6 +184,8 @@ public class LunarisLinkModule extends Module {
 	private final Map<String, Boolean> full = new HashMap<>();
 	private int unnamed;
 	private int potions;   // 49-667차: 오늘 쓴 피로회복제(회복 메시지 수)
+	private int tickets, embers;   // 49-821차: 오늘 쓴 티켓("…티켓을 사용해 …구역으로 이동"), 얻은 잉걸불("미니게임에 성공하여 …잉걸불을 획득")
+	private int sentTk = -1, sentEm = -1;
 	private boolean barArmed;   // 49-667차: 이름 없는 액션바 - 덜 찬 섬을 보고 있음(가득 차면 1회)
 	private boolean loaded;
 
@@ -300,6 +304,8 @@ public class LunarisLinkModule extends Module {
 					sentCur = num(o, "sc", -1);
 					unnamed = num(o, "un", 0);
 					potions = num(o, "r", 0);
+					tickets = num(o, "tk", 0);
+					embers = num(o, "em", 0);
 					ptT = o.has("pt") ? o.get("pt").getAsLong() : 0;
 					ptA = o.has("pa") ? o.get("pa").getAsLong() : 0;
 					ptSaved = ptT;
@@ -324,6 +330,10 @@ public class LunarisLinkModule extends Module {
 			unnamed = 0;
 			nearN = -1;
 			potions = 0;
+			tickets = 0;
+			embers = 0;
+			sentTk = -1;
+			sentEm = -1;
 			barMisses = 0;
 			barMissNote = null;
 			cur = 0;   // 49-679차(규격 10장): 자정에 지금 값도 0
@@ -353,6 +363,8 @@ public class LunarisLinkModule extends Module {
 		o.addProperty("sc", sentCur);
 		o.addProperty("un", unnamed);
 		o.addProperty("r", potions);
+		o.addProperty("tk", tickets);
+		o.addProperty("em", embers);
 		o.addProperty("pt", ptT);
 		o.addProperty("pa", ptA);
 		o.addProperty("v", 2);
@@ -398,6 +410,8 @@ public class LunarisLinkModule extends Module {
 		sentFills = -1;
 		sentCur = -1;
 		sentPotions = -1;
+		sentTk = -1;
+		sentEm = -1;
 		lastProgress = 0;
 		nextSend = 0;
 		histSent = false;   // 49-746차: [지금 보내기]는 지난 7일 기록도 다시
@@ -451,6 +465,17 @@ public class LunarisLinkModule extends Module {
 			kr.lunaslight.mod.config.LunaClientConfig.save();
 		}
 		if (mineChat(line) || bankChat(line)) {
+			return;
+		}
+		// 49-821차(사용자: "회복제 순위에 티켓도 몇번 썼는지, 얻은 잉걸불 갯수"): 시스템 줄만 센다(남이 쓴 글은 위에서 걸러짐)
+		if (kr.lunaslight.mod.util.NeogulPotHistory.isTicket("[CHAT] " + line)) {
+			tickets++;
+			changed();
+			return;
+		}
+		if (kr.lunaslight.mod.util.NeogulPotHistory.isEmber("[CHAT] " + line)) {
+			embers++;
+			changed();
 			return;
 		}
 		// 회복제: "해양섬 피로도가 회복되었습니다. (0/125)" → 그 섬은 다시 채우면 또 1회
@@ -1221,7 +1246,7 @@ public class LunarisLinkModule extends Module {
 
 	private void send() {
 		boolean questNew = quest && !sentQuest;
-		boolean fillsNew = (fills > 0 && fills != sentFills) || potions != sentPotions;
+		boolean fillsNew = (fills > 0 && fills != sentFills) || potions != sentPotions || tickets != sentTk || embers != sentEm;
 		// 49-670차: 소지금, 도토리가 바뀐 것도 진행처럼 3분에 한 번
 		long wNow = kr.lunaslight.mod.util.NeogulWallet.money, aNow = kr.lunaslight.mod.util.NeogulWallet.acorn;
 		long sNow = sandNow();
@@ -1253,6 +1278,10 @@ public class LunarisLinkModule extends Module {
 		p.addProperty("q", quest);
 		p.addProperty("f", fills);
 		p.addProperty("r", potions);
+		if (tickets > 0 || embers > 0) {
+			p.addProperty("tk", tickets);
+			p.addProperty("em", embers);
+		}
 		if (wNow >= 0) {
 			p.addProperty("w", wNow);
 		}
@@ -1284,6 +1313,7 @@ public class LunarisLinkModule extends Module {
 		final boolean q = quest;
 		final int f = fills;
 		final int rr = potions;
+		final int tk0 = tickets, em0 = embers;
 		final int cc = cur;
 		final long ss0 = sNow;
 		final String d = day;
@@ -1302,6 +1332,8 @@ public class LunarisLinkModule extends Module {
 					sentQuest = sentQuest || q;
 					sentFills = f;
 					sentPotions = rr;
+					sentTk = tk0;
+					sentEm = em0;
 					sentMoney = wNow;
 					sentAcorn = aNow;
 					if (ss0 > 0) {

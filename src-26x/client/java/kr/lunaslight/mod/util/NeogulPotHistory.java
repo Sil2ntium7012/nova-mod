@@ -54,8 +54,8 @@ public final class NeogulPotHistory {
 	/** 아직 이 코드로 안 보냈으면 뒤에서 세고, 다 세면 sink에 신호를 넘긴다(게임 스레드에서 부름). */
 	public static void maybeSend(String key0, Consumer<JsonObject> sink) {
 		// 49-814차(사용자: "이전 로그에서 피로회복제 이런 건 왜 안 가지고 와" - 노바 클라이언트로 하던 때의 기록이 빠짐): 다른 런처의 기록까지 합쳐
-		// 한 번 더 보내도록 표시를 바꾼다("|v2"). 봇은 날짜마다 더 큰 값만 받아들여 겹쳐 세지 않는다.
-		final String key = key0 == null ? null : key0 + "|v2";
+		// 한 번 더 보내도록 표시를 바꾼다("|v2"). 49-821차: 티켓, 잉걸불 수와 모든 런처 기록을 더해 "|v3"으로 한 번 더. 봇은 날짜마다 더 큰 값만 받아들여 겹쳐 세지 않는다.
+		final String key = key0 == null ? null : key0 + "|v3";
 		if (running || key == null || key.equals(doneKey)) {
 			return;
 		}
@@ -73,28 +73,14 @@ public final class NeogulPotHistory {
 				Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("logs");
 				int[] files = new int[1];
 				SEEN_FILES.clear();
-				Map<String, Integer> days = scan(dir, LocalDate.now(), files);
-				// 다른 런처로 한 기록(%APPDATA%\Nugulient\minecraft\logs, %APPDATA%\NovaClient\profiles\*\logs 중 지금 폴더가 아닌 것)
+				Map<String, Integer> days = new TreeMap<>();
+				Map<String, Integer> tk = new TreeMap<>();   // 티켓 사용(구역 이동) 날짜별
+				Map<String, Integer> em = new TreeMap<>();   // 얻은 잉걸불 날짜별
+				scan(dir, LocalDate.now(), files, days, tk, em, false);
+				// 다른 런처, 클라이언트로 한 기록: 너굴라이언트, 노바 클라이언트는 그대로, 그 밖의 모든 런처는 26.1.2 기록만(OtherLogDirs)
 				try {
-					String ad = System.getenv("APPDATA");
-					if (ad != null && !ad.isEmpty()) {
-						List<Path> dirs = new ArrayList<>();
-						dirs.add(Path.of(ad, "Nugulient", "minecraft", "logs"));
-						Path profs = Path.of(ad, "NovaClient", "profiles");
-						if (Files.isDirectory(profs)) {
-							try (var ps = Files.list(profs)) {
-								ps.filter(Files::isDirectory).forEach(x -> dirs.add(x.resolve("logs")));
-							}
-						}
-						Path here = Files.isDirectory(dir) ? dir.toRealPath() : dir;
-						for (Path od : dirs) {
-							if (!Files.isDirectory(od) || od.toRealPath().equals(here) || Files.isSameFile(od, dir)) {
-								continue;
-							}
-							for (Map.Entry<String, Integer> en : scan(od, LocalDate.now(), files).entrySet()) {
-								days.merge(en.getKey(), en.getValue(), Integer::sum);
-							}
-						}
+					for (Path od : OtherLogDirs.find(dir)) {
+						scan(od, LocalDate.now(), files, days, tk, em, !OtherLogDirs.known(od));
 					}
 				} catch (Throwable t) {
 					LunaCompat.warnOnce("pothist:others", t);
@@ -103,8 +89,14 @@ public final class NeogulPotHistory {
 				days.forEach(days0::addProperty);
 				JsonObject e = new JsonObject();
 				e.addProperty("ev", "pot_hist");
-				e.addProperty("v", 1);
+				e.addProperty("v", 2);
 				e.add("days", days0);
+				JsonObject tk0 = new JsonObject();
+				tk.forEach(tk0::addProperty);
+				e.add("tk", tk0);
+				JsonObject em0 = new JsonObject();
+				em.forEach(em0::addProperty);
+				e.add("em", em0);
 				e.addProperty("files", files[0]);
 				net.minecraft.client.Minecraft.getInstance().execute(() -> {
 					sink.accept(e);
@@ -139,10 +131,9 @@ public final class NeogulPotHistory {
 	}
 
 	/** 날짜(오늘 전)별 피로회복제 사용 수. */
-	static Map<String, Integer> scan(Path dir, LocalDate today, int[] files) throws java.io.IOException {
-		TreeMap<String, Integer> out = new TreeMap<>();
+	static void scan(Path dir, LocalDate today, int[] files, Map<String, Integer> out, Map<String, Integer> tk, Map<String, Integer> em, boolean needVer) throws java.io.IOException {
 		if (!Files.isDirectory(dir)) {
-			return out;
+			return;
 		}
 		List<Path> list = new ArrayList<>();
 		try (var ls = Files.list(dir)) {
@@ -166,17 +157,21 @@ public final class NeogulPotHistory {
 				if (end.isBefore(today.minusDays(MAX_DAYS))) {
 					continue;
 				}
-				countFile(f, gz, end, today, out);
+				if (needVer && !OtherLogDirs.is26(f)) {
+					continue;
+				}
+				countFile(f, gz, end, today, out, tk, em);
 				files[0]++;
 			} catch (Throwable t) {
 				LunaCompat.warnOnce("pothist:file", t);
 			}
 		}
-		return out;
 	}
 
-	private static void countFile(Path f, boolean gz, LocalDate end, LocalDate today, Map<String, Integer> out) throws java.io.IOException {
+	private static void countFile(Path f, boolean gz, LocalDate end, LocalDate today, Map<String, Integer> out, Map<String, Integer> tkOut, Map<String, Integer> emOut) throws java.io.IOException {
 		List<Integer> hitWraps = new ArrayList<>();
+		List<Integer> tkWraps = new ArrayList<>();
+		List<Integer> emWraps = new ArrayList<>();
 		int wraps = 0;
 		int prev = -1;
 		try (InputStream in0 = Files.newInputStream(f);
@@ -195,6 +190,10 @@ public final class NeogulPotHistory {
 				prev = t;
 				if (isPotion(line)) {
 					hitWraps.add(wraps);
+				} else if (isTicket(line)) {
+					tkWraps.add(wraps);
+				} else if (isEmber(line)) {
+					emWraps.add(wraps);
 				}
 			}
 		}
@@ -206,6 +205,18 @@ public final class NeogulPotHistory {
 			}
 			out.merge(d.toString(), 1, Integer::sum);
 		}
+		for (int w : tkWraps) {
+			LocalDate d = start.plusDays(w);
+			if (d.isBefore(today)) {
+				tkOut.merge(d.toString(), 1, Integer::sum);
+			}
+		}
+		for (int w : emWraps) {
+			LocalDate d = start.plusDays(w);
+			if (d.isBefore(today)) {
+				emOut.merge(d.toString(), 1, Integer::sum);
+			}
+		}
 	}
 
 	static boolean isPotion(String line) {
@@ -214,5 +225,20 @@ public final class NeogulPotHistory {
 		}
 		return !(line.contains("[전체]") || line.contains("[귓속말]") || line.contains("[확성기]") || line.contains("[섬]")
 				|| line.contains("명)") || line.contains("[질문]") || line.contains("[답변]"));
+	}
+
+	private static boolean playerChat(String line) {
+		return line.contains("[전체]") || line.contains("[귓속말]") || line.contains("[확성기]") || line.contains("[섬]")
+				|| line.contains("명)") || line.contains("[질문]") || line.contains("[답변]");
+	}
+
+	/** "일반 티켓을 사용해 정육 구역으로 이동했습니다." */
+	public static boolean isTicket(String line) {
+		return line.contains("[CHAT]") && line.contains("티켓을 사용해") && line.contains("구역으로 이동했습니다") && !playerChat(line);
+	}
+
+	/** "미니게임에 성공하여 [특수재료] 붉은 잉걸불을 획득하였습니다!" (교환, 구매 줄은 아님) */
+	public static boolean isEmber(String line) {
+		return line.contains("[CHAT]") && line.contains("미니게임에 성공하여") && line.contains("잉걸불을 획득하였습니다") && !playerChat(line);
 	}
 }
