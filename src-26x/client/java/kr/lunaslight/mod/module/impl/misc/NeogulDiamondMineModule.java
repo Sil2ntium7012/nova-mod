@@ -28,7 +28,7 @@ public class NeogulDiamondMineModule extends Module {
 	private final PositionSetting position = register(new PositionSetting(
 			"position", "위치", "표시 위치입니다.", HudPosition.of(HudPosition.Anchor.TOP_LEFT, 1, 130)));
 	private final BooleanSetting always = register(new BooleanSetting(
-			"always", "밖에서도 표시", "다이아 광산 밖에서도 마지막 방문 결과와 방문 횟수를 보여 줍니다. 끄면 광산 안에서만 보입니다.", false));
+			"always2", "밖에서도 표시", "다이아 광산 밖에서도 마지막 방문 결과와 방문 횟수를 보여 줍니다. 끄면 광산 안에서만 보입니다.", true));
 
 	private boolean scanStarted;
 

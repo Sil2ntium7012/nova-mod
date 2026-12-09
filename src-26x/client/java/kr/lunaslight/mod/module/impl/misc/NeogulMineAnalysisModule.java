@@ -37,16 +37,16 @@ public class NeogulMineAnalysisModule extends Module {
 	private static NeogulMineAnalysisModule instance;
 
 	private final EnumSetting<Place> place = register(new EnumSetting<>(
-			"place2", "표시 위치", "옆은 광물 줄 오른쪽에, 아래는 광물 줄 바로 아래에 작은 글씨로 보여 줍니다.", Place.BELOW, Place.class));
+			"place3", "표시 위치", "옆은 광물 줄 오른쪽에, 아래는 광물 줄 바로 아래에 작은 글씨로 보여 줍니다.", Place.SIDE, Place.class));
 	private final BooleanSetting showCoal = register(new BooleanSetting(
 			"coal", "요리용 석탄 확률", "그 광물을 캘 때 요리용 석탄이 함께 나온 비율입니다. 10번 넘게 캔 광물부터 나옵니다.", true));
 	private final BooleanSetting showY = register(new BooleanSetting(
 			"y", "나오는 높이(Y)", "그 광물이 나온 높이 범위입니다. 8번 넘게 캐서 쌓이면 나오고, 많이 쌓일수록 정확해집니다.", true));
 	private final BooleanSetting showAvg = register(new BooleanSetting(
-			"avg", "한 번에 나오는 개수", "한 번 캘 때 보통 몇 개 나오는지(평균)입니다. 5번 넘게 캐면 나옵니다.", true));
+			"avg2", "추가: 한 번에 나오는 개수", "한 번 캘 때 보통 몇 개 나오는지(평균)입니다. 5번 넘게 캐면 나옵니다. 기본은 꺼져 있습니다.", false));
 
 	private final BooleanSetting showStored = register(new BooleanSetting(
-			"stored", "판매 금액", "광물 창고에 쌓인 이 광물을 전부 팔면 받는 금액입니다(판매가를 아는 광물만).", true));
+			"stored2", "추가: 판매 금액", "광물 창고에 쌓인 이 광물을 전부 팔면 받는 금액입니다(판매가를 아는 광물만). 기본은 꺼져 있습니다.", false));
 
 	// 낱개 판매가(원). 위키 2026-12-08 밸런스 패치(채광 전리품 판매가 인하) 기준. 목록에 없는 광물은 금액을 모른다.
 	private static final Map<String, Integer> PRICE = Map.ofEntries(
@@ -121,7 +121,7 @@ public class NeogulMineAnalysisModule extends Module {
 		if (m.showY.get()) {
 			String y = NeogulMineAnalysis.yRange(sn);
 			if (y != null) {
-				p.add("높이 " + y);
+				p.add("Y " + y);
 			}
 		}
 		if (m.showAvg.get()) {
@@ -146,6 +146,6 @@ public class NeogulMineAnalysisModule extends Module {
 
 	/** 미리보기용 예시 글. */
 	public static String sampleLine() {
-		return "높이 -12~34   평균 2.3개   판매 123.4만원";
+		return "Y -12~34   평균 2.3개   판매 123.4만원";
 	}
 }

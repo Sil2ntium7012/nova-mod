@@ -33,6 +33,9 @@ public final class XaeroMineMap {
 	/** 걸어온 길(발자취) 점 끄기. */
 	public static volatile boolean noTrail;
 	public static volatile int faceDx, faceDy;
+	/** 동굴 테두리(전체=회색, 내 동굴=초록). */
+	public static volatile boolean caves, cavesAll;
+	public static volatile int caveScale = 100;
 
 	private static volatile Object northOpt;
 	private static volatile boolean northLooked;

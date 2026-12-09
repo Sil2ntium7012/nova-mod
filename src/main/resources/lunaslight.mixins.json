@@ -81,7 +81,9 @@
         "XaeroRenderAngleMixin",
         "XaeroNorthConfigMixin",
         "XaeroArrowMixin",
-        "XaeroCoordsMixin"
+        "XaeroCoordsMixin",
+        "XaeroWorldMapMixin",
+        "XaeroFootstepsMixin"
     ],
     "injectors": {
         "defaultRequire": 1

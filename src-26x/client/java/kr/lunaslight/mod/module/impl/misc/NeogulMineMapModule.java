@@ -36,6 +36,8 @@ public class NeogulMineMapModule extends Module {
 	private final BooleanSetting noTrail = register(new BooleanSetting(
 			"no_trail", "걸어온 길 점 끄기", "미니맵에 붉은 점선으로 남는 지나온 길(발자취)을 숨깁니다(Xaero's WorldMap 설정).", true));
 
+	private final BooleanSetting caves = register(new BooleanSetting(
+			"caves", "동굴 테두리", "지도에 실제로 그려진 내가 있는 동굴(어두운 배경이 아닌 이어진 부분)의 테두리를 미니맵과 전체맵에 초록색으로 따라 그립니다.", true));
 	public NeogulMineMapModule() {
 		super("neogul_mine_map", "광산 미니맵 연동", ModuleCategory.SERVER,
 				"Xaero's Minimap 을 광산에 맞게 조절 (광산에서만, 아이템 점과 방위 글자 빼기, 북쪽 고정, Y 좌표) | Xaero's Minimap 이 필요합니다");
@@ -55,6 +57,10 @@ public class NeogulMineMapModule extends Module {
 		XaeroMineMap.showY = act && showY.get();
 		XaeroMineMap.face = act && face.get();
 		XaeroMineMap.noTrail = act && noTrail.get();
+		XaeroMineMap.caves = act && caves.get();
+		if (XaeroMineMap.caves) {
+			kr.lunaslight.mod.util.CaveTrace.tick(client);
+		}
 		XaeroMineMap.faceDx = faceDx.get();
 		XaeroMineMap.faceDy = faceDy.get();
 	}

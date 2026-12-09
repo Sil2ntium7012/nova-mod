@@ -72,23 +72,9 @@ public class NeogulMinePeekModule extends Module {
 			return 0xFFFFFFFF;
 		}
 		float t = Math.max(0f, Math.min(1f, n / (float) max));
-		int g0 = 0x7EE08A, y0 = 0xF5D76E, r0 = 0xFF5C5C;
-		int a, b;
-		float k;
-		// 49-824차(사용자: "개별로, 꽉 차 가는 애가 빨강으로"): 절반까지는 초록, 80%까지 노랑, 95%부터 빨강(칸마다 자기 한도 기준)
-		if (t < 0.5f) {
-			a = g0;
-			b = g0;
-			k = 0f;
-		} else if (t < 0.8f) {
-			a = g0;
-			b = y0;
-			k = (t - 0.5f) / 0.3f;
-		} else {
-			a = y0;
-			b = r0;
-			k = Math.min(1f, (t - 0.8f) / 0.15f);
-		}
+		// 49-825차(사용자: "적을수록 하양, 다 차갈수록 빨강"): 하양 → 빨강(칸마다 자기 한도 기준, 95%에서 완전 빨강)
+		int a = 0xFFFFFF, b = 0xFF4A4A;
+		float k = Math.min(1f, t / 0.95f);
 		int r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
 		int gg = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
 		int bb = Math.round((a & 255) + ((b & 255) - (a & 255)) * k);
@@ -330,7 +316,7 @@ public class NeogulMinePeekModule extends Module {
 			for (Object[] it : items) {
 				String e = extraOf(it);
 				if (e != null) {
-					m = Math.max(m, LunaDraw.width(client.font, e));
+					m = Math.max(m, Math.round(partsW(e) * SMALL) + 8);
 				}
 			}
 		}
@@ -425,7 +411,7 @@ public class NeogulMinePeekModule extends Module {
 			String c = String.format("%,d", n);
 			int cw = LunaDraw.width(client.font, c);
 			// 개수는 이름(없으면 아이콘) 바로 뒤에 붙인다
-			int cx0 = names ? (right ? nameX - 4 - cw : nameX + nw + 4) : (right ? x + w - off - cw : x + off);
+			int cx0 = names ? (right ? nameX - 3 - cw : nameX + nw + 3) : (right ? x + w - off - cw : x + off);
 			LunaCompat.drawHudText(ctx, client.font, c, cx0, ty, fillColor(n, max));
 			long[] g = gainOf(it);
 			if (g != null) {
@@ -448,7 +434,7 @@ public class NeogulMinePeekModule extends Module {
 				int gw = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
 				String ct = coal;
 				int cwid = LunaDraw.width(client.font, ct);
-				int kx = right ? cx0 - gw - 8 - cwid : cx0 + cw + gw + 8;
+				int kx = right ? cx0 - gw - 4 - cwid : cx0 + cw + gw + 4;
 				LunaCompat.drawHudText(ctx, client.font, ct, kx, ty, 0xFFE6D8A0);   // 파스텔 노랑
 			}
 			String e = extraOf(it);
@@ -457,16 +443,26 @@ public class NeogulMinePeekModule extends Module {
 					LunaCompat.guiPush(ctx);
 					try {
 						int ew = Math.round(LunaDraw.width(client.font, e) * SMALL);
-						LunaCompat.guiTranslate(ctx, right ? x + w - off - ew : x + off, ry + ROW - 2);
+						LunaCompat.guiTranslate(ctx, right ? x + w - off - ew : x + off, ry + ROW);
 						LunaCompat.guiScale(ctx, SMALL, SMALL);
 						drawParts(ctx, e);
 					} finally {
 						LunaCompat.guiPop(ctx);
 					}
 				} else {
-					int ew = LunaDraw.width(client.font, e);
-					int sx = right ? cx0 - 8 - ew : cx0 + cw + 8;
-					LunaCompat.drawHudText(ctx, client.font, e, sx, ty, 0xFFFFFFFF);
+					// 49-826차(사용자: "광물 옆에만"): 개수(+n), 석탄 % 바로 뒤에 이름표 색 분석을 작게 붙인다
+					int gw2 = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
+					int cw2 = coal != null ? 4 + LunaDraw.width(client.font, coal) : 0;
+					int ew = Math.round(partsW(e) * SMALL);
+					int sx = right ? cx0 - gw2 - cw2 - 6 - ew : cx0 + cw + gw2 + cw2 + 6;
+					LunaCompat.guiPush(ctx);
+					try {
+						LunaCompat.guiTranslate(ctx, sx, ty + 1);
+						LunaCompat.guiScale(ctx, SMALL, SMALL);
+						drawParts(ctx, e);
+					} finally {
+						LunaCompat.guiPop(ctx);
+					}
 				}
 			}
 			ry += rowH(it);
@@ -479,12 +475,23 @@ public class NeogulMinePeekModule extends Module {
 		for (String part : e.split("   ")) {
 			int sp = part.indexOf(' ');
 			String label = sp < 0 ? part : part.substring(0, sp), val = sp < 0 ? "" : part.substring(sp + 1);
-			int lc = label.equals("높이") ? 0xFF9CC4DC : label.equals("평균") ? 0xFFA9D2A4 : 0xFFE0C58E;
+			int lc = label.equals("Y") ? 0xFF9CC4DC : label.equals("평균") ? 0xFFA9D2A4 : 0xFFE0C58E;
 			LunaCompat.drawHudText(ctx, client.font, label, x, 0, lc);
-			x += LunaDraw.width(client.font, label) + 3;
+			x += LunaCompat.getTextWidth(client.font, label) + 1;
 			LunaCompat.drawHudText(ctx, client.font, val, x, 0, 0xFFD9DEE5);
-			x += LunaDraw.width(client.font, val) + 9;
+			x += LunaCompat.getTextWidth(client.font, val) + 3;
 		}
+	}
+
+	/** drawParts 가 그릴 폭(작게 줄이기 전). */
+	private int partsW(String e) {
+		int x = 0;
+		for (String part : e.split("   ")) {
+			int sp = part.indexOf(' ');
+			String label = sp < 0 ? part : part.substring(0, sp), val = sp < 0 ? "" : part.substring(sp + 1);
+			x += LunaCompat.getTextWidth(client.font, label) + 1 + LunaCompat.getTextWidth(client.font, val) + 3;
+		}
+		return Math.max(0, x - 3);
 	}
 
 	private void drawHint(GuiGraphicsExtractor ctx) {

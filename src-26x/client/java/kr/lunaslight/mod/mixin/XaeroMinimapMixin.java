@@ -29,7 +29,16 @@ public abstract class XaeroMinimapMixin {
 
 	@Inject(method = DESC, at = @At("RETURN"), require = 0, remap = false)
 	private void lunaslight$drawFace(@Coerce Object session, @Coerce Object rc, GuiGraphicsExtractor g, float pt, CallbackInfo ci) {
-		if (!XaeroMineMap.face || XaeroMineMap.hideMap) {
+		if (XaeroMineMap.hideMap) {
+			return;
+		}
+		if (XaeroMineMap.caves) {
+			try {
+				kr.lunaslight.mod.util.CaveTrace.drawMini(g, Minecraft.getInstance(), XaeroMineMap.sizeOf(rc));
+			} catch (Throwable ignored) {
+			}
+		}
+		if (!XaeroMineMap.face) {
 			return;
 		}
 		try {
@@ -45,19 +54,20 @@ public abstract class XaeroMinimapMixin {
 			// 지도 칸은 정사각형(Xaero가 PIP 상자 크기로 rc.w를 씀): 가운데 = (x + w/2, y + w/2)
 			int size = 8;
 			int cx = p[0] + p[2] / 2 + XaeroMineMap.faceDx, cy = p[1] + p[2] / 2 + XaeroMineMap.faceDy;
-			// 바라보는 방향(북쪽 고정 지도: 위가 북쪽, 요 0 = 남쪽): 얼굴 바깥으로 작은 부채꼴 모양 표시
+			kr.lunaslight.mod.gui.LunaGfx.drawPlayerFace(g, skin, cx - size / 2, cy - size / 2, size, 0xFFFFFFFF);
+			// 바라보는 방향(요 0 = 남쪽): 얼굴 가장자리 바깥에 작은 흰 화살촉(검은 그림자로 잘 보이게)
 			double yaw = Math.toRadians(mc.player.getYRot());
-			double dx = -Math.sin(yaw), dy = Math.cos(yaw);
-			for (int t = 6; t <= 15; t++) {
-				int half = Math.max(0, (15 - t) / 3);
-				double nx = -dy, ny = dx;   // 수직 방향
-				for (int k = -half; k <= half; k++) {
-					int px = (int) Math.round(cx + dx * t + nx * k), py = (int) Math.round(cy + dy * t + ny * k);
-					g.fill(px, py, px + 1, py + 1, 0xFFB8E8B0);
+			double dx = -Math.sin(yaw), dy = Math.cos(yaw), nx = -dy, ny = dx;
+			for (int pass = 0; pass < 2; pass++) {
+				int off = pass == 0 ? 1 : 0, col = pass == 0 ? 0xCC000000 : 0xFFFFFFFF;
+				for (int t = 0; t < 4; t++) {
+					int half = (3 - t) / 2;
+					for (int k = -half; k <= half; k++) {
+						int px = (int) Math.round(cx + dx * (6 + t) + nx * k) + off, py = (int) Math.round(cy + dy * (6 + t) + ny * k) + off;
+						g.fill(px, py, px + 1, py + 1, col);
+					}
 				}
 			}
-			g.fill(cx - size / 2 - 1, cy - size / 2 - 1, cx + size / 2 + 1, cy + size / 2 + 1, 0xFF8FD08F);
-			kr.lunaslight.mod.gui.LunaGfx.drawPlayerFace(g, skin, cx - size / 2, cy - size / 2, size, 0xFFFFFFFF);
 		} catch (Throwable ignored) {
 		}
 	}
