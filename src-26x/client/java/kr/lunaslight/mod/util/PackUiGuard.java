@@ -148,6 +148,9 @@ public final class PackUiGuard {
 
 	/** 팩 목록이 정해진 직후(PackOrderMixin): 서버 팩의 UI 파일 목록을 새로 모은다. */
 	public static void prepare(List<?> packs) {
+		long tStart = System.nanoTime();
+		long prevSplit = FontSplitHook.splitNs.getAndSet(0L);
+		int prevSplitN = FontSplitHook.splitN.getAndSet(0);
 		Set<String> out = new HashSet<>();
 		boolean server = false;
 		try {
@@ -187,6 +190,7 @@ public final class PackUiGuard {
 		} catch (Throwable t) {
 			LunaCompat.warnOnce("packUiGuard", t);
 		}
+		long tUi = System.nanoTime();
 		Set<String> refs = new HashSet<>();
 		try {
 			if (server && packs != null && fontOnlyOn()) {
@@ -201,6 +205,7 @@ public final class PackUiGuard {
 		} catch (Throwable t) {
 			LunaCompat.warnOnce("packUiGuard:fontRefs", t);
 		}
+		long tRefs = System.nanoTime();
 		fontRefs = refs.isEmpty() ? Set.of() : refs;
 		boolean was = serverLoaded;
 		serverLoaded = server;
@@ -209,6 +214,9 @@ public final class PackUiGuard {
 		}
 		boolean changed = !out.equals(serverUi);
 		serverUi = out.isEmpty() ? Set.of() : out;
+		// 리로드 시간 측정(사용자: 리팩 새로고침이 오래 걸림) - 내 모드가 쓴 시간을 latest.log에 남긴다
+		kr.lunaslight.mod.LunaClientMod.LOGGER.info("[Nova] 리로드 측정: 팩 " + (packs == null ? 0 : packs.size()) + "개, 화면 파일 목록 "
+				+ (tUi - tStart) / 1000000L + "ms, 글꼴 참조 " + (tRefs - tUi) / 1000000L + "ms, 지난 리로드의 글꼴 분리 " + prevSplitN + "번 " + prevSplit / 1000000L + "ms");
 		if (changed && !out.isEmpty()) {
 			kr.lunaslight.mod.LunaClientMod.LOGGER.info("[Nova] 내 리소스팩 우선: 서버 화면 파일 " + out.size() + "개는 서버 것을 씁니다");
 		}

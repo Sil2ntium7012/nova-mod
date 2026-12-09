@@ -145,6 +145,12 @@ public class NeogulMineModule extends Module {
 
 	private final List<Gem> gems = new ArrayList<>();
 
+	/** 49-823차(사용자: "서버에서도 세부적으로 기능 나눠줘"): 광물 획득의 세부 켜기/끄기. */
+	private final kr.lunaslight.mod.module.setting.BooleanSetting hideNotice = register(new kr.lunaslight.mod.module.setting.BooleanSetting(
+			"hide_notice", "서버 광산 알림 숨기기", "서버가 화면 가운데 오른쪽에 띄우는 광산 알림을 숨기고 아이템 획득 줄로 대신합니다.", true));
+	private final kr.lunaslight.mod.module.setting.BooleanSetting gemAlert = register(new kr.lunaslight.mod.module.setting.BooleanSetting(
+			"gem_alert", "보석 획득 강조", "오팔 조각, 아쿠아마린, 루비 수정, 페리도트, 사파이어를 얻으면 화면 가운데 아래에 크게 알려 줍니다.", true));
+
 	public NeogulMineModule() {
 		super("neogul_mine", "광물 획득", ModuleCategory.SERVER,
 				"광산에서 캔 광물을 아이템 획득에 광물 창고 개수와 함께 표시 | 보석은 강조 (아이템 획득이 켜져 있어야 합니다)");
@@ -154,7 +160,7 @@ public class NeogulMineModule extends Module {
 		NeogulMineFeed.listener = this::onGain;
 		kr.lunaslight.mod.util.ChatState.addLoggedListener(this::onChatLine);   // 49-727차
 		NeogulDungeonHud.mineGain = null;   // 49-649차: 보석 경험치는 개당 값으로 계산(서버 경험치 알림과 엮지 않음)
-		NeogulDungeonHud.hideMine = () -> working();
+		NeogulDungeonHud.hideMine = () -> working() && hideNotice.get();
 		ItemPickupToastModule.externalOverflow = (name, n) -> {
 			// 창고가 꽉 차 인벤토리로 들어온 것 - 창고 개수에 더했던 걸 되돌리고, 창고를 다시 볼 때까지 그 광물은 창고 줄을 안 띄운다
 			if (name == null) {
@@ -381,6 +387,23 @@ public class NeogulMineModule extends Module {
 	// ==================== 광물 창고 읽기 ====================
 
 	/** 통계에 쓸 이름("[재료] 요리용 석탄" → "요리용 석탄"). */
+	/** 49-823차(광물 분석): 이름(머리표 뺀 것)별로 지금까지 얻은 개수 합(7일 지난 것도 포함). */
+	public static Map<String, Long> totalQtyByStat() {
+		coalLoad();
+		Map<String, Long> out = new HashMap<>();
+		for (var e : COAL.entrySet()) {
+			if (e.getKey().startsWith("T|") && e.getValue()[0] > 0) {
+				out.merge(statName(e.getKey().substring(2)), e.getValue()[0], Long::sum);
+			}
+		}
+		return out;
+	}
+
+	/** 광물 분석 같은 다른 기능이 같은 이름 규칙(머리표 뺌)을 쓰도록. */
+	public static String statNameOf(String n) {
+		return statName(n);
+	}
+
 	private static String statName(String n) {
 		return n == null ? "" : n.replaceAll("\\[[^\\]]*\\]", "").replaceAll("\\s+", " ").trim();
 	}
@@ -1015,6 +1038,9 @@ public class NeogulMineModule extends Module {
 			ensureLoaded();
 			String name = nameFor(id);
 			coalCount(id, name);   // 49-727차
+			if (!id.startsWith("ng") && !kr.lunaslight.mod.util.NeogulDungeonHud.onIsland()) {
+				kr.lunaslight.mod.util.NeogulMineAnalysis.record(client, statName(name), n);   // 49-823차: 광물 분석
+			}
 			totalCount(id, name, n);   // 49-783차
 			// 49-694차(사용자 사진: 섬에서 잠광, 사암 1개 + - "섬에서 잠광하는데 광창에 쌓임"): 섬(광물 생성기)에서 캔 것은
 			// 섬 광물창고로 간다 - 내 광물창고 개수에 더하지 않고, 획득 줄만 보유 개수 없이 띄운다.
@@ -1083,6 +1109,9 @@ public class NeogulMineModule extends Module {
 	/** 보석이 나왔다 - 서브타이틀 자리 "N개 나왔다"(2.5초 안 같은 보석은 합침). */
 	private void gemNote(String id, String name, int n) {
 		long now = System.currentTimeMillis();
+		if (!gemAlert.get()) {
+			return;
+		}
 		double exp0 = (double) GEM_EXP.getOrDefault(id, 0) * n;
 		for (Gem g : gems) {
 			if (g.name.equals(name) && now - g.at[0] < 2500) {
@@ -1117,6 +1146,8 @@ public class NeogulMineModule extends Module {
 		withdrawTick();   // 49-629차
 		chatTick();       // 49-727차
 		coalSaveTick();
+		kr.lunaslight.mod.util.NeogulMineAnalysis.trackAim(client);   // 49-823차
+		kr.lunaslight.mod.util.NeogulMineAnalysis.flush();
 	}
 
 	/** 49-820차: 마지막으로 읽은 창(닫을 때 한 번 더 읽는다). */

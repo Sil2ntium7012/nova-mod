@@ -40,6 +40,9 @@ public final class FontSplitHook {
 	 * 게임을 켤 때의 첫 리소스 로딩은 설정 파일을 읽은 뒤지만 첫 틱보다 앞이라, 그때도 맞는 값을 봐야 한다.
 	 */
 	public static volatile java.util.function.BooleanSupplier enabled;
+	/** 리로드 시간 측정: 글꼴 JSON을 거른 횟수와 걸린 시간(나노초). PackUiGuard.prepare가 로그에 찍고 0으로 되돌린다. */
+	public static final java.util.concurrent.atomic.AtomicLong splitNs = new java.util.concurrent.atomic.AtomicLong();
+	public static final java.util.concurrent.atomic.AtomicInteger splitN = new java.util.concurrent.atomic.AtomicInteger();
 
 	private static boolean active() {
 		java.util.function.BooleanSupplier e = enabled;
@@ -125,6 +128,16 @@ public final class FontSplitHook {
 		if (pack == null || !pack.startsWith("file/") || PackOrderHook.rememberedServerPack(pack)) {
 			return original;
 		}
+		long t0 = System.nanoTime();
+		try {
+			return filter0(original);
+		} finally {
+			splitNs.addAndGet(System.nanoTime() - t0);
+			splitN.incrementAndGet();
+		}
+	}
+
+	private static BufferedReader filter0(BufferedReader original) throws IOException {
 		StringBuilder text = new StringBuilder();
 		try (BufferedReader in = original) {
 			char[] buf = new char[8192];

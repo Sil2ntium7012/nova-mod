@@ -202,6 +202,9 @@ public final class ModuleManager {
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineModule");   // 49-608차: 광산 광물 획득
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMinePeekModule");   // 49-613차: 광물 창고 미리보기
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineWhereModule");   // 49-617차: 광산 위치
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulItemTipModule");   // 49-823차: 아이템 설명 보강 세부 켜기/끄기
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineAnalysisModule");   // 49-823차: 광물 분석
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineMapModule");   // 49-823차: 광산 미니맵
 			// 49-518차: 던전 UI를 만들려고 서버 HUD 글자(액션바, 보스바, 타이틀)를 기록(config/lunaslight/neogul-hud-probe.txt)
 			try {
 				kr.lunaslight.mod.util.NeogulHudProbe.init();
@@ -352,10 +355,16 @@ public final class ModuleManager {
 					&& LunaCompat.screenOf(mc) instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
 				return;
 			}
+			int fsw = mc.getWindow().getGuiScaledWidth(), fsh = mc.getWindow().getGuiScaledHeight();
+			int fw = Math.min(fsw / 2, 340);
+			int[] f3Left = {0, 0, fw, Math.min(fsh, 240)};
+			int[] f3Right = {fsw - fw, 0, fsw, Math.min(fsh, 260)};
 			for (Module module : hudOrder()) {
 				if (module.isEnabled()) {
 					// 49-22차: F3 화면에서는 F3 꾸미기 모듈만 그리고 나머지 HUD는 전부 숨김
-					if (debugHud && !module.rendersOnDebugHud()) {
+					// 49-823차(사용자: "탭 눌렀을 때나 F3 눌렀을 때 가리지 않는 기능들은 끄지 말고"): F3 글자 자리(왼쪽, 오른쪽 위)와 겹치지 않는 HUD는 그대로 그린다.
+					// 자리를 모르는 모듈(위치 설정 없음)은 예전처럼 숨긴다.
+					if (debugHud && !module.rendersOnDebugHud() && !(module.hudPlaced() && !module.hudOverlaps(f3Left) && !module.hudOverlaps(f3Right))) {
 						continue;
 					}
 					if (tabArea != null && module.hudOverlaps(tabArea)) {

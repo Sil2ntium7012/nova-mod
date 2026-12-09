@@ -50,16 +50,17 @@ public class NeogulMinePeekModule extends Module {
 			"background", "배경", "목록 뒤에 어두운 판을 깝니다. 끄면 글자만 떠 있습니다.", false));
 	private final IntSetting columns = register(new IntSetting(
 			"columns", "한 줄 칸 수", "한 줄에 놓을 광물 수입니다.", 5, 3, 9, 1));
-	/** 49-727차(사용자: "광물창고 목록들 바로 옆에 확률 - 광물별로 요리용 석탄이 얼마나 뜨는지"): 목록 모양에서 개수 옆에. */
-	private final BooleanSetting coalRate = register(new BooleanSetting(
-			"cook_coal_rate", "요리용 석탄 확률", "목록에서 광물마다 캘 때 요리용 석탄이 함께 나온 비율을 개수 옆에 보여 줍니다. 10번 넘게 캔 광물부터 나옵니다.", true));
+	/** 49-823차(사용자: "광창은 이름 빼고 그림만 일단 하는 걸 기본으로, 따로 띄울 수 있게"): 목록 모양에서 이름 글자. */
+	private final BooleanSetting showNames = register(new BooleanSetting(
+			"show_names", "이름 표시", "목록에서 광물 이름을 보여 줍니다. 끄면 그림과 개수만 나옵니다.", false));
+	/** 49-823차(사용자: "오팔 아쿠아마린 같은 보석 끌 수 있게, 기본 비활"): 보석 줄. */
+	private final BooleanSetting showGems = register(new BooleanSetting(
+			"show_gems", "보석 표시", "오팔 조각, 아쿠아마린, 루비 수정, 페리도트, 사파이어 줄을 보여 줍니다. 끄면 목록에서 빠집니다.", false));
 
 	public NeogulMinePeekModule() {
 		super("neogul_mine_peek", "광물 창고 미리보기", ModuleCategory.SERVER, "광물 창고에 든 광물과 개수를 화면에 (광물 획득이 기억한 개수)");
 		serverGroup("너굴마을");
 		newFeature("49-613");
-		register(new kr.lunaslight.mod.module.setting.ActionSetting("cook_coal_reset", "요리용 석탄 확률 초기화", "광물마다 센 요리용 석탄 확률을 처음부터 다시 셉니다.", "초기화",
-				NeogulMineModule::coalReset));
 	}
 
 	private static final int CELL = 18;
@@ -117,13 +118,13 @@ public class NeogulMinePeekModule extends Module {
 	private static List<Object[]> sample() {
 		List<Object[]> l = new ArrayList<>();
 		long t = System.currentTimeMillis();
-		l.add(new Object[]{new ItemStack(Items.STONE), "돌", 1452, 200000, new long[]{3, t}, "1.8%"});
-		l.add(new Object[]{new ItemStack(Items.COAL), "석탄", 2209, 20000, null, "4.6%"});
-		l.add(new Object[]{new ItemStack(Items.IRON_INGOT), "철 주괴", 7071, 12000, null, "4.1%"});
-		l.add(new Object[]{new ItemStack(Items.COPPER_INGOT), "구리 주괴", 4300, 4752, new long[]{28, t}, "3.9%"});
-		l.add(new Object[]{new ItemStack(Items.GOLD_INGOT), "금 주괴", 1463, 5000, null, "4.4%"});
-		l.add(new Object[]{new ItemStack(Items.LAPIS_LAZULI), "청금석", 5197, 80000, null, "3.7%"});
-		l.add(new Object[]{new ItemStack(Items.DIAMOND), "다이아몬드", 899, 2000, null, "5.2%"});
+		l.add(new Object[]{new ItemStack(Items.STONE), "돌", 1452, 200000, new long[]{3, t}, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.COAL), "석탄", 2209, 20000, null, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.IRON_INGOT), "철 주괴", 7071, 12000, null, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.COPPER_INGOT), "구리 주괴", 4300, 4752, new long[]{28, t}, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.GOLD_INGOT), "금 주괴", 1463, 5000, null, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.LAPIS_LAZULI), "청금석", 5197, 80000, null, NeogulMineAnalysisModule.sampleLine()});
+		l.add(new Object[]{new ItemStack(Items.DIAMOND), "다이아몬드", 899, 2000, null, NeogulMineAnalysisModule.sampleLine()});
 		l.add(new Object[]{ng("cook_coal", Items.CHARCOAL), "요리용 석탄", 293, -1, null, null});
 		l.add(new Object[]{ng("ruby", Items.REDSTONE), "루비 수정", 14, -1, null, null});
 		return l;
@@ -161,6 +162,7 @@ public class NeogulMinePeekModule extends Module {
 				}
 				items = all;
 			}
+			items = arrange(items);
 			totalsMode = false;
 			if (items == null) {
 				// 49-615차(사용자: "광물 창고 미리보기도 광창 한 번 열어 보라 해야 해"): 아직 창고를 안 열어 개수를 모름 - 판 자리에 안내
@@ -211,45 +213,104 @@ public class NeogulMinePeekModule extends Module {
 		return it.length > 4 && it[4] instanceof long[] ga ? ga : NeogulMineModule.recentGain((String) it[1]);
 	}
 
-	/** 49-727차: 이 줄 요리용 석탄 확률(미리보기 예시는 6번째 칸). */
-	private String rateOf(Object[] it) {
-		if (!coalRate.get()) {
+	private static final String[] GEM_WORDS = {"오팔", "아쿠아마린", "루비", "페리도트", "사파이어"};
+
+	private static boolean isGem(String name) {
+		String n = shortName(name);
+		for (String g : GEM_WORDS) {
+			if (n.contains(g)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** 정렬 순서: 보통 광물 → 에메랄드 → 다이아몬드 → 보석 → 요리용 석탄(49-823차: 보석은 에메랄드 아래, 에메랄드가 다이아몬드 위). 같은 순서끼리는 그대로. */
+	private static int orderOf(String name) {
+		String n = shortName(name);
+		if (n.contains("에메랄드")) {
+			return 1;
+		}
+		if (n.contains("다이아몬드")) {
+			return 2;
+		}
+		if (isGem(n)) {
+			return 3;
+		}
+		if (n.contains("요리용 석탄")) {
+			return 4;
+		}
+		return 0;
+	}
+
+	/** 보석 끄기(기본), 정렬. */
+	private List<Object[]> arrange(List<Object[]> in) {
+		List<Object[]> out = new ArrayList<>();
+		for (Object[] it : in) {
+			if (!showGems.get() && isGem(String.valueOf(it[1]))) {
+				continue;
+			}
+			out.add(it);
+		}
+		out.sort(java.util.Comparator.comparingInt(it -> orderOf(String.valueOf(it[1]))));
+		return out;
+	}
+
+	/** 49-823차: 이 줄에 덧붙일 광물 분석 글(미리보기 예시는 6번째 칸). 광물 분석이 꺼져 있으면 null. */
+	private String extraOf(Object[] it) {
+		if (!NeogulMineAnalysisModule.on()) {
 			return null;
 		}
-		return it.length > 5 ? (String) it[5] : NeogulMineModule.coalRate((String) it[1]);   // 49-794차: 광물 줄만(요리용 석탄, 보석 줄에는 안 띄움). 값은 누적
+		return it.length > 5 ? (String) it[5] : NeogulMineAnalysisModule.line((String) it[1], (Integer) it[2]);
+	}
+
+	private static final float SMALL = 0.7f;
+
+	private int rowH(Object[] it) {
+		return NeogulMineAnalysisModule.below() && extraOf(it) != null ? ROW + 8 : ROW;
 	}
 
 	private static String shortName(String n) {
 		return n.replaceAll("\\[[^\\]]*\\]", "").trim();
 	}
 
-	/** 목록 크기 {폭, 높이}: 아이콘 12 + 이름(+n) + 간격 + 개수. */
+	/** 목록 크기 {폭, 높이}: 아이콘 12 + (이름) (+n) + 간격 + 개수 + (옆 분석 글). 아래 분석 글은 줄 높이만 늘린다. */
 	private int[] listSize(List<Object[]> items) {
-		int nameW = LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()), countW = 0, rateW = 0;
+		boolean below = NeogulMineAnalysisModule.below();
+		boolean names = showNames.get();
+		int inner = LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()), countW = 0, sideW = 0, h = TITLE;
 		for (Object[] it : items) {
-			int w = LunaDraw.width(client.font, shortName((String) it[1]));
+			int w = names ? LunaDraw.width(client.font, shortName((String) it[1])) : 0;
 			long[] g = gainOf(it);
 			if (g != null) {
-				w += 3 + LunaDraw.width(client.font, "+" + g[0]);
+				w += (names ? 3 : 0) + LunaDraw.width(client.font, "+" + g[0]);
 			}
-			nameW = Math.max(nameW, w);
+			inner = Math.max(inner, w);
 			countW = Math.max(countW, LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
-			String r = rateOf(it);
-			if (r != null) {
-				rateW = Math.max(rateW, LunaDraw.width(client.font, r));
+			String e = extraOf(it);
+			if (e != null) {
+				if (below) {
+					inner = Math.max(inner, Math.round(LunaDraw.width(client.font, e) * SMALL));
+				} else {
+					sideW = Math.max(sideW, LunaDraw.width(client.font, e));
+				}
 			}
+			h += rowH(it);
 		}
-		return new int[]{14 + nameW + 10 + countW + (rateW > 0 ? rateW + 6 : 0), TITLE + items.size() * ROW};
+		return new int[]{14 + inner + 10 + countW + (sideW > 0 ? sideW + 8 : 0), h};
 	}
 
 	/**
-	 * 49-623차: 목록 모양 - 배경 없이(설정으로 판 깔기) 줄마다 [아이콘 0.75배] 이름 (+n 초록) ...... 개수(찰수록 초록 → 빨강).
+	 * 49-623차: 목록 모양 - 배경 없이(설정으로 판 깔기) 줄마다 [아이콘 0.75배] (이름) (+n 초록) ...... 개수(찰수록 초록 → 빨강).
 	 * 오른쪽에 두면 거울처럼(개수가 왼쪽, 아이콘이 오른쪽 끝).
+	 * 49-823차: 이름은 설정(기본 꺼짐), 광물 분석 글은 개수 옆(오른쪽 끝) 또는 줄 아래 작은 글씨.
 	 */
 	private void drawList(GuiGraphicsExtractor ctx, int x, int y, int w, int h, List<Object[]> items, boolean bg, boolean right) {
 		if (bg) {
 			drawHudPanel(ctx, x, y, w, h);
 		}
+		boolean below = NeogulMineAnalysisModule.below();
+		boolean names = showNames.get();
 		String title = titleText();
 		int tw = LunaDraw.width(client.font, title);
 		LunaCompat.drawHudText(ctx, client.font, title, right ? x + w - tw : x, y + 1, 0xFFFFD36A);
@@ -259,17 +320,19 @@ public class NeogulMinePeekModule extends Module {
 			int sw0 = LunaDraw.width(client.font, st);
 			LunaCompat.drawHudText(ctx, client.font, st, right ? x + w - tw - 5 - sw0 : x + tw + 5, y + 1, 0xFFFF9A9C);
 		}
-		int rateW = 0;
-		for (Object[] it0 : items) {
-			String r = rateOf(it0);
-			if (r != null) {
-				rateW = Math.max(rateW, LunaDraw.width(client.font, r));
+		int sideW = 0;
+		if (!below) {
+			for (Object[] it0 : items) {
+				String e = extraOf(it0);
+				if (e != null) {
+					sideW = Math.max(sideW, LunaDraw.width(client.font, e));
+				}
 			}
 		}
 		long now = System.currentTimeMillis();
+		int ry = y + TITLE;
 		for (int i = 0; i < items.size(); i++) {
 			Object[] it = items.get(i);
-			int ry = y + TITLE + i * ROW;
 			int ix = right ? x + w - 12 : x;
 			LunaCompat.guiPush(ctx);
 			try {
@@ -280,20 +343,23 @@ public class NeogulMinePeekModule extends Module {
 				LunaCompat.guiPop(ctx);
 			}
 			String name = shortName((String) it[1]);
-			int nw = LunaDraw.width(client.font, name);
+			int nw = names ? LunaDraw.width(client.font, name) : 0;
 			int ty = ry + 2;
 			int nx = right ? x + w - 14 - nw : x + 14;
-			LunaCompat.drawHudText(ctx, client.font, name, nx, ty, 0xFFF2F4F7);
+			if (names) {
+				LunaCompat.drawHudText(ctx, client.font, name, nx, ty, 0xFFF2F4F7);
+			}
 			long[] g = gainOf(it);
 			if (g != null) {
 				long age = now - g[1];
 				float a = it.length > 4 ? 1f : age < 1700 ? 1f : Math.max(0f, (2500 - age) / 800f);
 				String plus = "+" + g[0];
 				int pw = LunaDraw.width(client.font, plus);
+				int gap = names ? 3 : 0;
 				float base = LunaDraw.alpha();
 				LunaDraw.setAlpha(base * a);
 				try {
-					LunaCompat.drawHudText(ctx, client.font, plus, right ? nx - 3 - pw : nx + nw + 3, ty, 0xFF7EE08A);
+					LunaCompat.drawHudText(ctx, client.font, plus, right ? nx - gap - pw : nx + nw + gap, ty, 0xFF7EE08A);
 				} finally {
 					LunaDraw.setAlpha(base);
 				}
@@ -301,14 +367,27 @@ public class NeogulMinePeekModule extends Module {
 			int n = (Integer) it[2], max = (Integer) it[3];
 			String c = String.format("%,d", n);
 			int cw = LunaDraw.width(client.font, c);
-			int cx0 = rateW > 0 ? (right ? x + rateW + 6 : x + w - rateW - 6 - cw) : (right ? x : x + w - cw);
+			int side = sideW > 0 ? sideW + 8 : 0;
+			int cx0 = right ? x + side : x + w - side - cw;
 			LunaCompat.drawHudText(ctx, client.font, c, cx0, ty, fillColor(n, max));
-			// 49-727차: 요리용 석탄 확률(숯 불씨 색) - 개수 바깥쪽 끝에 맞춤
-			String r = rateOf(it);
-			if (r != null) {
-				int rw = LunaDraw.width(client.font, r);
-				LunaCompat.drawHudText(ctx, client.font, r, right ? x + rateW - rw : x + w - rw, ty, 0xFFFF9F43);
+			String e = extraOf(it);
+			if (e != null) {
+				if (below) {
+					LunaCompat.guiPush(ctx);
+					try {
+						int ew = Math.round(LunaDraw.width(client.font, e) * SMALL);
+						LunaCompat.guiTranslate(ctx, right ? x + w - 14 - ew : x + 14, ry + ROW - 1);
+						LunaCompat.guiScale(ctx, SMALL, SMALL);
+						LunaCompat.drawHudText(ctx, client.font, e, 0, 0, 0xFFFF9F43);
+					} finally {
+						LunaCompat.guiPop(ctx);
+					}
+				} else {
+					int ew = LunaDraw.width(client.font, e);
+					LunaCompat.drawHudText(ctx, client.font, e, right ? x : x + w - ew, ty, 0xFFFF9F43);
+				}
 			}
+			ry += rowH(it);
 		}
 	}
 

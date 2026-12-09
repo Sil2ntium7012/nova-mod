@@ -1174,6 +1174,16 @@ public abstract class Module {
 		}
 	}
 
+	/** 49-823차: 마지막으로 그린 HUD 자리를 아는가(위치 설정이 있고 한 번 그렸음). 모르면 F3에서 겹침을 못 가려 숨긴다. */
+	public boolean hudPlaced() {
+		try {
+			kr.lunaslight.mod.module.setting.PositionSetting ps = positionSetting();
+			return ps != null && ps.get().getLastWidth() > 0 && ps.get().getLastHeight() > 0;
+		} catch (Throwable t) {
+			return false;
+		}
+	}
+
 	public float hudScale() {
 		kr.lunaslight.mod.module.setting.PositionSetting ps = positionSetting();
 		return ps == null ? 1f : Math.max(0.25f, Math.min(4f, ps.get().scale));

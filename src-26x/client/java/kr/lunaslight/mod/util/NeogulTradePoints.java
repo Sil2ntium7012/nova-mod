@@ -187,11 +187,11 @@ public final class NeogulTradePoints {
 	private static void addLine(ItemStack stack, List<Component> lines) {
 		try {
 			refreshIfStale();
-			long[] mk = market(stack);
+			long[] mk = kr.lunaslight.mod.module.impl.misc.NeogulItemTipModule.market() ? market(stack) : null;
 			if (mk != null) {
 				lines.add(Component.literal(String.format(java.util.Locale.ROOT, "유저상점 시세 %,d ~ %,d원", mk[0], mk[1])).withColor(0x8FD3FF));
 			}
-			long[] p = of(stack);
+			long[] p = kr.lunaslight.mod.module.impl.misc.NeogulItemTipModule.tradePoint() ? of(stack) : null;
 			if (p == null) {
 				return;
 			}
