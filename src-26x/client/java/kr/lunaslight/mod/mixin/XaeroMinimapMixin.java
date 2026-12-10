@@ -20,18 +20,8 @@ public abstract class XaeroMinimapMixin {
 	private static final String DESC = "render(Lxaero/hud/minimap/module/MinimapSession;Lxaero/hud/render/module/ModuleRenderContext;"
 			+ "Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V";
 
-	@Inject(method = DESC, at = @At("HEAD"), cancellable = true, require = 0, remap = false)
-	private void lunaslight$hideMap(@Coerce Object session, @Coerce Object rc, GuiGraphicsExtractor g, float pt, CallbackInfo ci) {
-		if (XaeroMineMap.hideMap) {
-			ci.cancel();
-		}
-	}
-
 	@Inject(method = DESC, at = @At("RETURN"), require = 0, remap = false)
 	private void lunaslight$drawFace(@Coerce Object session, @Coerce Object rc, GuiGraphicsExtractor g, float pt, CallbackInfo ci) {
-		if (XaeroMineMap.hideMap) {
-			return;
-		}
 		if (XaeroMineMap.caves) {
 			try {
 				kr.lunaslight.mod.util.CaveTrace.drawMini(g, Minecraft.getInstance(), XaeroMineMap.sizeOf(rc));

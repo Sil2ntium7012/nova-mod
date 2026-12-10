@@ -673,6 +673,8 @@ public class NeogulMineModule extends Module {
 	//   "광물창고에서 돌 1007개를 꺼냈습니다." → 그 광물만 뺌,  "다이아몬드 12개를 광물창고에 넣었습니다." → 더함
 	private static final Pattern CHAT_ALL = Pattern.compile("^광물창고에서 광물 (\\d+)종 ([\\d,]+)개를 모두 꺼냈습니다");
 	private static final Pattern CHAT_ONE = Pattern.compile("^광물창고에서 (.+?) ([\\d,]+)개를 꺼냈습니다");
+	/** 49-826차(사용자: "닫을 때 꺼낸 게 아직도 안 맞다"): "(공간이 부족해 953개는 창고에 남았습니다)" - 창고에 남은 개수를 서버가 직접 알려 준다. */
+	private static final Pattern CHAT_REMAIN = Pattern.compile("공간이 부족해 ([\\d,]+)개는 창고에 남았습니다");
 	private static final Pattern CHAT_PUT = Pattern.compile("^(.+?) ([\\d,]+)개를 광물창고에 넣었습니다");
 	/** 인벤토리로 본 창고 움직임 {이름, 뺀 수(넣었으면 음수), 시각} - 10초 보관. */
 	private final List<Object[]> moves = new ArrayList<>();
@@ -704,7 +706,8 @@ public class NeogulMineModule extends Module {
 			}
 			Matcher o = CHAT_ONE.matcher(l);
 			if (o.find()) {
-				chatPend.add(new Object[]{"o", o.group(1).trim(), num(o.group(2)), now, false});
+				Matcher rm = CHAT_REMAIN.matcher(l);
+				chatPend.add(new Object[]{"o", o.group(1).trim(), num(o.group(2)), now, false, rm.find() ? Integer.valueOf(num(rm.group(1))) : null});
 				return;
 			}
 			Matcher p = CHAT_PUT.matcher(l);
@@ -794,7 +797,20 @@ public class NeogulMineModule extends Module {
 				continue;   // 창고에 칸이 없는 것
 			}
 			int have = counts.getOrDefault(key, 0);
-			if ("o".equals(kind)) {
+			if ("o".equals(kind) && c.length > 5 && c[5] instanceof Integer remain) {
+				// 서버가 알려 준 남은 개수가 정답 - 빼고 더하는 계산 없이 그대로 맞춘다
+				Integer oldv = counts.put(key, remain);
+				Integer mx = maxes.get(key);
+				if (mx == null || remain < mx) {
+					full.remove(key);
+				} else {
+					full.add(key);
+				}
+				pend.remove(key);
+				loreVal.remove(key);
+				ch |= oldv == null || !oldv.equals(remain);
+				kr.lunaslight.mod.LunaClientMod.LOGGER.info("[Nova] 광물 창고: 꺼냄 줄의 남은 개수로 " + statName(key) + " " + remain + "개로 맞춤");
+			} else if ("o".equals(kind)) {
 				int d = n - moved(key, since, true);
 				if (d > 0) {
 					counts.put(key, Math.max(0, have - d));

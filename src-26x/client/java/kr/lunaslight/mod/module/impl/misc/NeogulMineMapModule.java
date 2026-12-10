@@ -15,8 +15,6 @@ import kr.lunaslight.mod.util.XaeroMineMap;
  */
 public class NeogulMineMapModule extends Module {
 
-	private final BooleanSetting onlyMine = register(new BooleanSetting(
-			"only_mine", "광산에서만 보이기", "광산 밖에서는 미니맵을 숨깁니다.", true));
 	private final BooleanSetting noItems = register(new BooleanSetting(
 			"no_items", "바닥 아이템 점 빼기", "바닥에 떨어진 아이템을 미니맵에 표시하지 않습니다(플레이어와 몹은 Xaero 설정대로).", true));
 	private final BooleanSetting noCompass = register(new BooleanSetting(
@@ -40,7 +38,7 @@ public class NeogulMineMapModule extends Module {
 			"caves", "동굴 테두리", "지도에 실제로 그려진 내가 있는 동굴(어두운 배경이 아닌 이어진 부분)의 테두리를 미니맵과 전체맵에 초록색으로 따라 그립니다.", true));
 	public NeogulMineMapModule() {
 		super("neogul_mine_map", "광산 미니맵 연동", ModuleCategory.SERVER,
-				"Xaero's Minimap 을 광산에 맞게 조절 (광산에서만, 아이템 점과 방위 글자 빼기, 북쪽 고정, Y 좌표) | Xaero's Minimap 이 필요합니다");
+				"Xaero's Minimap 을 광산에 맞게 조절 (아이템 점과 방위 글자 빼기, 북쪽 고정, Y 좌표) | Xaero's Minimap 이 필요합니다");
 		serverGroup("너굴마을");
 		newFeature("49-823");
 	}
@@ -49,7 +47,6 @@ public class NeogulMineMapModule extends Module {
 	public void onTick() {
 		boolean mine = client != null && client.player != null && NeogulData.onNeogul(client) && "mine".equals(NeogulDungeonHud.location);
 		boolean on = isEnabled() && XaeroMineMap.installed();
-		XaeroMineMap.hideMap = on && onlyMine.get() && !mine;
 		boolean act = on && mine;
 		XaeroMineMap.noItems = act && noItems.get();
 		XaeroMineMap.noCompass = act && noCompass.get();

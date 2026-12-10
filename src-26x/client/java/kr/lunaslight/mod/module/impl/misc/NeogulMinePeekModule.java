@@ -147,7 +147,9 @@ public class NeogulMinePeekModule extends Module {
 						}
 					}
 					// 49-803차(사용자 사진: "사암 0" 줄 - "광창에 사암이 왜 쌓이냐"): 사암은 캐는 블록이지 광물 창고에 들어가는 것이 아니다
-					if (!has && !"사암".equals(shortName(String.valueOf(t[1])))) {
+					// 49-826차(사용자: "일반 원석들은 없으면 안 뜨게"): 구리/철/금 원석 같은 원석은 창고에 없으면 0개 줄도 만들지 않는다
+					String tn = shortName(String.valueOf(t[1]));
+					if (!has && !"사암".equals(tn) && !tn.endsWith("원석")) {
 						all.add(new Object[]{t[0], t[1], 0, -1});
 					}
 				}

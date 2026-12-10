@@ -23,7 +23,6 @@ public final class XaeroMineMap {
 	}
 
 	// ---- 깃발(연동 모듈이 틱마다 채운다)
-	public static volatile boolean hideMap;
 	public static volatile boolean noItems;
 	public static volatile boolean noCompass;
 	public static volatile boolean northLock;
