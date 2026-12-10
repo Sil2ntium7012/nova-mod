@@ -134,7 +134,7 @@ public class NeogulSwearGuardModule extends Module {
 		if (!hasSwear(message)) {
 			return true;
 		}
-		client.execute(() -> client.setScreen(new SwearConfirmScreen(message, () -> {
+		client.execute(() -> LunaCompat.showScreen(client, new SwearConfirmScreen(message, () -> {
 			bypass = message;
 			LunaCompat.sendChatOrCommand(client, message);
 		})));

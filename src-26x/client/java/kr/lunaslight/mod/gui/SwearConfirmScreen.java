@@ -39,7 +39,7 @@ public class SwearConfirmScreen extends LunaScreenBase {
 
 	private boolean after(boolean r) {
 		if (!confirm.isOpen()) {
-			Minecraft.getInstance().setScreen(null);
+			LunaCompat.showScreen(Minecraft.getInstance(), null);
 		}
 		return r;
 	}

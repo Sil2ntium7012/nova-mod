@@ -2528,7 +2528,7 @@ public final class LunaCompat {
 			Object hud = inGameHud(client);
 			Object chat = callNoArg(hud, "getChatHud");
 			if (chat == null) {
-				chat = client.gui.getChat();
+				chat = callNoArg(hud, "getChat");
 			}
 			if (chat == null) {
 				return;
