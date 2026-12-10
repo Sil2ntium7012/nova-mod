@@ -167,48 +167,57 @@ public final class CaveTrace {
 		}
 		// 씨앗: 가운데에서 가장 가까운 밝은 칸(반경 안)
 		int cx = w / 2, cy = h / 2, seed = -1;
-		int maxR = Math.min(w, h) / 4;
-		for (int r = 0; r <= maxR && seed < 0; r++) {
-			for (int dj = -r; dj <= r && seed < 0; dj++) {
-				for (int di = -r; di <= r; di++) {
-					if (Math.max(Math.abs(di), Math.abs(dj)) != r) {
-						continue;
+		// 가운데 근처(반경 안)에 닿는 덩어리들 중 가장 큰 것을 내 동굴로 본다(작은 점이나 아이템 점을 잡지 않게)
+		int maxR = Math.min(w, h) / 3;
+		boolean[] vis = new boolean[w * h];
+		int[] q = new int[w * h];
+		int qh = 0, qt = 0, bestS = 0, bestE = 0;
+		for (int dj = -maxR; dj <= maxR; dj++) {
+			for (int di = -maxR; di <= maxR; di++) {
+				int i0 = cx + di, j0 = cy + dj;
+				if (di * di + dj * dj > maxR * maxR || i0 < 0 || j0 < 0 || i0 >= w || j0 >= h) {
+					continue;
+				}
+				int s0 = j0 * w + i0;
+				if (!on[s0] || vis[s0]) {
+					continue;
+				}
+				int start = qt;
+				q[qt++] = s0;
+				vis[s0] = true;
+				while (qh < qt) {
+					int c = q[qh++], i = c % w, j = c / w;
+					if (i > 0 && on[c - 1] && !vis[c - 1]) {
+						vis[c - 1] = true;
+						q[qt++] = c - 1;
 					}
-					int i = cx + di, j = cy + dj;
-					if (i >= 0 && j >= 0 && i < w && j < h && on[j * w + i]) {
-						seed = j * w + i;
-						break;
+					if (i < w - 1 && on[c + 1] && !vis[c + 1]) {
+						vis[c + 1] = true;
+						q[qt++] = c + 1;
 					}
+					if (j > 0 && on[c - w] && !vis[c - w]) {
+						vis[c - w] = true;
+						q[qt++] = c - w;
+					}
+					if (j < h - 1 && on[c + w] && !vis[c + w]) {
+						vis[c + w] = true;
+						q[qt++] = c + w;
+					}
+				}
+				if (qt - start > bestS) {
+					bestS = qt - start;
+					bestE = qt;
 				}
 			}
 		}
-		if (seed < 0) {
+		if (bestS < 40) {
 			return new int[0];
 		}
 		boolean[] comp = new boolean[w * h];
-		int[] q = new int[w * h];
-		int qh = 0, qt = 0;
-		q[qt++] = seed;
-		comp[seed] = true;
-		while (qh < qt) {
-			int c = q[qh++], i = c % w, j = c / w;
-			if (i > 0 && on[c - 1] && !comp[c - 1]) {
-				comp[c - 1] = true;
-				q[qt++] = c - 1;
-			}
-			if (i < w - 1 && on[c + 1] && !comp[c + 1]) {
-				comp[c + 1] = true;
-				q[qt++] = c + 1;
-			}
-			if (j > 0 && on[c - w] && !comp[c - w]) {
-				comp[c - w] = true;
-				q[qt++] = c - w;
-			}
-			if (j < h - 1 && on[c + w] && !comp[c + w]) {
-				comp[c + w] = true;
-				q[qt++] = c + w;
-			}
+		for (int k = bestE - bestS; k < bestE; k++) {
+			comp[q[k]] = true;
 		}
+		qt = bestS;
 		if (qt > w * h * 0.85) {
 			return new int[0];   // 거의 전부면 동굴이 아니라 배경이 밝은 것
 		}

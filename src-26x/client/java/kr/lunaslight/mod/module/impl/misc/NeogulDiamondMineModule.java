@@ -30,6 +30,9 @@ public class NeogulDiamondMineModule extends Module {
 	private final BooleanSetting always = register(new BooleanSetting(
 			"always2", "밖에서도 표시", "다이아 광산 밖에서도 마지막 방문 결과와 방문 횟수를 보여 줍니다. 끄면 광산 안에서만 보입니다.", true));
 
+	private final BooleanSetting showHud = register(new BooleanSetting(
+			"hud_on", "화면에 표시", "다이아 광산 정보를 화면에 보여 줍니다. 꺼 두어도 방문 횟수는 계속 셉니다. 기본은 꺼져 있습니다.", false));
+
 	private boolean scanStarted;
 
 	public NeogulDiamondMineModule() {
@@ -97,6 +100,9 @@ public class NeogulDiamondMineModule extends Module {
 	@Override
 	public void onHudRender(GuiGraphicsExtractor ctx, DeltaTracker tick) {
 		boolean sample = isPreview();
+		if (!sample && !showHud.get()) {
+			return;
+		}
 		if (!sample && (client.player == null || !NeogulData.onNeogul(client))) {
 			return;
 		}
