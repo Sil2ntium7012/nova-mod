@@ -38,9 +38,7 @@ public class NeogulCoalSavedModule extends Module {
 		enableHudStyle();
 		kr.lunaslight.mod.util.ChatState.addLoggedListener(line -> {
 			try {
-				if (isEnabled()) {
-					NeogulCoalSaved.onChat(line);
-				}
+				NeogulCoalSaved.onChat(line);
 			} catch (Throwable t) {
 				LunaCompat.warnOnce("coalSaved:chat", t);
 			}
@@ -48,15 +46,17 @@ public class NeogulCoalSavedModule extends Module {
 		try {
 			ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
 				try {
-					if (!isEnabled() || command == null) {
+					if (command == null) {
 						return true;
 					}
 					String c = command.trim();
 					if (!c.equals("석탄절약") && !c.startsWith("석탄절약 ")) {
 						return true;
 					}
+					NeogulCoalSaved.scanOnce();
 					if (c.endsWith("다시")) {
 						NeogulCoalSaved.reset();
+						NeogulCoalSaved.scanOnce();
 						LunaCompat.printLocalMessage(client, "§e[Nova] 지난 기록부터 다시 세는 중입니다. 잠시 뒤에 /석탄절약 으로 확인해 주십시오.");
 					} else {
 						LunaCompat.printLocalMessage(client, message());

@@ -2,6 +2,7 @@ package kr.lunaslight.mod.module.impl.inventory;
 
 import kr.lunaslight.mod.module.Module;
 import kr.lunaslight.mod.module.ModuleCategory;
+import kr.lunaslight.mod.module.setting.BooleanSetting;
 import kr.lunaslight.mod.util.LunaCompat;
 import kr.lunaslight.mod.util.ScrollHook;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,6 +41,13 @@ public class MouseTweaksModule extends Module {
 	/** 칸 한 변(픽셀). 마우스가 지나간 자리를 훑을 때 쓴다. */
 	private static final int SLOT_SIZE = 16;
 
+	// 49-828차(사용자: "마우스 트윅스에 클릭 중첩 - 같은 아이템 위치에 좌클릭 꾹 누르면 쭉 클릭되게, 원래는 1번만 되고 멈춰서 연타해야 한다 / 기본은 비활성화"):
+	// 상점 같은 메뉴는 눌러도 아이템이 커서에 안 잡혀서 한 번만 눌리고 만다. 켜면 같은 칸 위에서 꾹 누르는 동안 계속 클릭한다.
+	private final BooleanSetting holdClick = register(new BooleanSetting(
+			"hold_click", "클릭 중첩", "같은 칸 위에서 좌클릭을 꾹 누르고 있으면 계속 클릭합니다(상점처럼 한 번만 눌리고 멈추는 창용). 아이템이 커서에 잡히는 일반 창에서는 동작하지 않습니다.", false));
+	private int holdSlot = -2;
+	private long holdSince, holdLast;
+
 	/** 이번 드래그에서 이미 처리한 슬롯 id. */
 	private final java.util.Set<Integer> handled = new java.util.HashSet<>();
 	private boolean dragging;
@@ -48,7 +56,7 @@ public class MouseTweaksModule extends Module {
 	private Slot lastSlot;
 
 	public MouseTweaksModule() {
-		super("mouse_tweaks", "마우스 트윅스", ModuleCategory.INVENTORY, "Shift 끌기로 여러 칸 | 휠로 한 개씩");
+		super("mouse_tweaks", "마우스 트윅스", ModuleCategory.INVENTORY, "Shift 끌기로 여러 칸 | 휠로 한 개씩 | 클릭 중첩(설정에서 켜기)");
 		defaultEnabled(true);
 		LunaCompat.registerScreenAfterRender(this::onScreenFrame);
 		ScrollHook.register(this::onScroll);
@@ -189,6 +197,31 @@ public class MouseTweaksModule extends Module {
 		client.gameMode.handleContainerInput(client.player.containerMenu.containerId, slotId, button, type, client.player);
 	}
 
+	/** 49-828차: 클릭 중첩 - 같은 칸에서 350ms 넘게 꾹 누르면 90ms마다 클릭을 더 보낸다(칸을 옮기면 처음부터). */
+	private void holdRepeat(Object screen, boolean shift, boolean down) {
+		if (!holdClick.get() || !down || shift || creative() || holdingStack()) {
+			holdSlot = -2;
+			return;
+		}
+		Slot s = focusedSlot(screen);
+		if (s == null || !s.hasItem()) {
+			holdSlot = -2;
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (s.index != holdSlot) {
+			holdSlot = s.index;
+			holdSince = now;
+			holdLast = now;
+			return;
+		}
+		if (now - holdSince < 350 || now - holdLast < 90) {
+			return;
+		}
+		holdLast = now;
+		click(s.index, 0, ContainerInput.PICKUP);
+	}
+
 	// ==================== ① 끌어서 옮기기 ====================
 
 	private void onScreenFrame(Object screen, GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
@@ -198,6 +231,7 @@ public class MouseTweaksModule extends Module {
 		boolean shift = keyDown(InputConstants.KEY_LSHIFT) || keyDown(InputConstants.KEY_RSHIFT);
 		boolean want = shift;
 		boolean down = leftDown();
+		holdRepeat(screen, shift, down);
 
 		// 49-315차(사용자 사진, 크리에이티브 [아이템 검색] 탭: "마우스 트윅스 해달라고 몇 번을 말했는데 아직도 안 되냐"): 아이템 탭에서 Shift 클릭을
 		// 하면 바닐라가 그 아이템 한 묶음을 커서에 집어 준다(인벤토리로 안 넣는다 - 26.2 바이트코드 확인). 그래서 첫 칸부터 "커서에 들고 있음"이

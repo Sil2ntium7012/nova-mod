@@ -207,6 +207,7 @@ public final class ModuleManager {
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineFullModule");   // 49-823차: 광물 창고 가득참 알림
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulDiamondMineModule");   // 49-824차: 다이아 광산 체크
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulCoalSavedModule");   // 49-826차: 절약한 요리용 석탄
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulSwearGuardModule");   // 49-827차: 전체채팅 욕설 방지
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulMineMapModule");   // 49-823차: 광산 미니맵 연동(Xaero)
 			// 49-518차: 던전 UI를 만들려고 서버 HUD 글자(액션바, 보스바, 타이틀)를 기록(config/lunaslight/neogul-hud-probe.txt)
 			try {

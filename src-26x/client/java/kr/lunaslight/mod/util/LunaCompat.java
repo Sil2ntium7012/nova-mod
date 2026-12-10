@@ -2528,9 +2528,19 @@ public final class LunaCompat {
 			Object hud = inGameHud(client);
 			Object chat = callNoArg(hud, "getChatHud");
 			if (chat == null) {
+				chat = client.gui.getChat();
+			}
+			if (chat == null) {
 				return;
 			}
 			Component msg = textLiteral(LunaBrand.t(text));   // 49-627차
+			for (Method m : chat.getClass().getMethods()) {   // 26.x: addMessage 가 addClientSystemMessage 로 바뀜
+				if (m.getParameterCount() == 1 && "addClientSystemMessage".equals(m.getName())
+						&& m.getParameterTypes()[0].isInstance(msg)) {
+					m.invoke(chat, msg);
+					return;
+				}
+			}
 			for (Method m : chat.getClass().getMethods()) {
 				if (m.getParameterCount() == 1 && nameMatches(chat.getClass(), "addMessage", m.getName())
 						&& m.getParameterTypes()[0].isInstance(msg)) {
