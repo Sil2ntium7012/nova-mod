@@ -109,6 +109,11 @@ function Get-NewestSplit([string]$rel) {
     return $res
 }
 
+# 12-12(사용자: "맨날 너굴마을 버전 여러 개 빌드하는데 26.1.2밖에 없어"): 인자가 없으면 26.1.2만 빌드한다(너굴마을은 26.1.2만).
+# 예전처럼 바뀐 파일이 닿는 버전을 전부 자동으로 고르려면 .\build.cmd auto, 40개 전체는 .\build.cmd all.
+if ($Versions.Count -eq 0) { $Versions = @("26.1.2") }
+elseif ($Versions.Count -eq 1 -and $Versions[0] -eq "auto") { $Versions = @() }
+
 $partial = $true
 if ($Versions.Count -eq 0) {
     # 49-369차: 자동 - 바뀐 곳이 닿는 버전만

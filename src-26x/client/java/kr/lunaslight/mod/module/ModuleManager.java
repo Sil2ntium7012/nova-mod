@@ -208,6 +208,7 @@ public final class ModuleManager {
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulDiamondMineModule");   // 49-824차: 다이아 광산 체크
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulCoalSavedModule");   // 49-826차: 절약한 요리용 석탄
 			registerReflectively("kr.lunaslight.mod.module.impl.misc.NeogulSwearGuardModule");   // 49-827차: 전체채팅 욕설 방지
+			registerReflectively("kr.lunaslight.mod.module.impl.misc.MapTilesModule");   // 49-830차: 그림 보기
 			// 49-829차(사용자: "광산 지도모드 걍 없애"): 광산 미니맵 연동(NeogulMineMapModule) 등록 안 함 - 깃발이 전부 꺼져 있어 Xaero 믹스인은 아무것도 안 한다
 			// 49-518차: 던전 UI를 만들려고 서버 HUD 글자(액션바, 보스바, 타이틀)를 기록(config/lunaslight/neogul-hud-probe.txt)
 			try {
