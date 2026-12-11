@@ -329,14 +329,20 @@ public class NeogulMinePeekModule extends Module {
 	private int[] listSize(List<Object[]> items) {
 		boolean below = NeogulMineAnalysisModule.below();
 		int nameW = nameColW(items), countW = countColW(items), sideW = sideColW(items), h = TITLE + legendH(items);
-		int rowMax = 0;
+		int mN = 0, mC = 0, mG = 0, mK = 0;
 		for (Object[] it : items) {
-			int nw0 = showNames.get() ? LunaDraw.width(client.font, shortName((String) it[1])) + 4 : 0;
+			mN = Math.max(mN, showNames.get() ? LunaDraw.width(client.font, shortName((String) it[1])) + 4 : 0);
+			mC = Math.max(mC, LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])));
 			String coal0 = it.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(it[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) it[1]);
 			long[] g0 = gainOf(it);
-			int extra0 = (coal0 != null ? 8 + LunaDraw.width(client.font, coal0) : 0) + (g0 != null ? 3 + LunaDraw.width(client.font, "+" + g0[0]) : 0);
-			rowMax = Math.max(rowMax, nw0 + LunaDraw.width(client.font, String.format("%,d", (Integer) it[2])) + extra0);
+			if (g0 != null) {
+				mG = Math.max(mG, LunaDraw.width(client.font, "+" + g0[0]));
+			}
+			if (coal0 != null) {
+				mK = Math.max(mK, LunaDraw.width(client.font, coal0));
+			}
 		}
+		int rowMax = mN + mC + (mG > 0 ? 4 + mG : 0) + (mK > 0 ? 5 + mK : 0);
 		int w = 14 + rowMax + (sideW > 0 ? sideW + 8 : 0);
 		w = Math.max(w, 14 + LunaDraw.width(client.font, staleShown() ? "광물 창고 다시 열어 주십시오" : titleText()) - 14);
 		String lg = legendOf(items);
@@ -390,6 +396,20 @@ public class NeogulMinePeekModule extends Module {
 		}
 		long now = System.currentTimeMillis();
 		int ry = ryStart;
+		// 사용자: "광물 수 라인은 맞춰줘, 딱 붙이지 말고" - 이름/개수/(+n)/석탄%/Y 분석을 줄마다 같은 칸에 세운다(왼쪽 배치)
+		int colNW = 0, colCW = 0, colGW = 0, colKW = 0;
+		for (Object[] q : items) {
+			colNW = Math.max(colNW, names ? LunaDraw.width(client.font, shortName((String) q[1])) : 0);
+			colCW = Math.max(colCW, LunaDraw.width(client.font, String.format("%,d", (Integer) q[2])));
+			long[] qg = gainOf(q);
+			if (qg != null) {
+				colGW = Math.max(colGW, LunaDraw.width(client.font, "+" + qg[0]));
+			}
+			String qk = q.length > 5 ? (NeogulMineAnalysisModule.on() && !"돌".equals(q[1]) ? "3.2%" : null) : NeogulMineAnalysisModule.coal((String) q[1]);
+			if (qk != null) {
+				colKW = Math.max(colKW, LunaDraw.width(client.font, qk));
+			}
+		}
 		for (int i = 0; i < items.size(); i++) {
 			Object[] it = items.get(i);
 			int ix = right ? x + w - 12 : x;
@@ -413,7 +433,7 @@ public class NeogulMinePeekModule extends Module {
 			String c = String.format("%,d", n);
 			int cw = LunaDraw.width(client.font, c);
 			// 개수는 이름(없으면 아이콘) 바로 뒤에 붙인다
-			int cx0 = names ? (right ? nameX - 3 - cw : nameX + nw + 3) : (right ? x + w - off - cw : x + off);
+			int cx0 = names ? (right ? nameX - 3 - cw : x + off + colNW + 4) : (right ? x + w - off - cw : x + off);
 			LunaCompat.drawHudText(ctx, client.font, c, cx0, ty, fillColor(n, max));
 			long[] g = gainOf(it);
 			if (g != null) {
@@ -421,7 +441,7 @@ public class NeogulMinePeekModule extends Module {
 				float a = it.length > 4 ? 1f : age < 1700 ? 1f : Math.max(0f, (2500 - age) / 800f);
 				String plus = "+" + g[0];
 				int pw = LunaDraw.width(client.font, plus);
-				int px = right ? cx0 - 3 - pw : cx0 + cw + 3;
+				int px = right ? cx0 - 3 - pw : cx0 + colCW + 4;
 				float base = LunaDraw.alpha();
 				LunaDraw.setAlpha(base * a);
 				try {
@@ -436,7 +456,7 @@ public class NeogulMinePeekModule extends Module {
 				int gw = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
 				String ct = coal;
 				int cwid = LunaDraw.width(client.font, ct);
-				int kx = right ? cx0 - gw - 4 - cwid : cx0 + cw + gw + 4;
+				int kx = right ? cx0 - gw - 4 - cwid : cx0 + colCW + (colGW > 0 ? 4 + colGW : 0) + 5;
 				LunaCompat.drawHudText(ctx, client.font, ct, kx, ty, 0xFFE6D8A0);   // 파스텔 노랑
 			}
 			String e = extraOf(it);
@@ -456,7 +476,7 @@ public class NeogulMinePeekModule extends Module {
 					int gw2 = g != null ? 3 + LunaDraw.width(client.font, "+" + g[0]) : 0;
 					int cw2 = coal != null ? 4 + LunaDraw.width(client.font, coal) : 0;
 					int ew = Math.round(partsW(e) * SMALL);
-					int sx = right ? cx0 - gw2 - cw2 - 6 - ew : cx0 + cw + gw2 + cw2 + 6;
+					int sx = right ? cx0 - gw2 - cw2 - 6 - ew : cx0 + colCW + (colGW > 0 ? 4 + colGW : 0) + (colKW > 0 ? 5 + colKW : 0) + 7;
 					LunaCompat.guiPush(ctx);
 					try {
 						LunaCompat.guiTranslate(ctx, sx, ty + 1);

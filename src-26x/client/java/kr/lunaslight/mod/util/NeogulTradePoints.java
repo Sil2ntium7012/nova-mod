@@ -184,6 +184,17 @@ public final class NeogulTradePoints {
 		return POINTS.get(norm(stack.getHoverName().getString()));
 	}
 
+	/** 49-829차(사용자: "여기서 요리 점수나 이런 거 보이게"): 아이템 이름만으로 무역 포인트 {포인트, tenths}. 너굴 아이템 목록 툴팁이 쓴다. */
+	public static long[] ofName(String name) {
+		refreshIfStale();
+		return name == null ? null : POINTS.get(norm(name));
+	}
+
+	/** 이름만으로 유저상점 시세 {min, max}. */
+	public static long[] marketOfName(String name) {
+		return name == null ? null : MARKET.get(norm(name));
+	}
+
 	public static String text(long[] p) {
 		String s = String.format(java.util.Locale.ROOT, "무역 포인트 %,dP", p[0]);
 		if (p[1] != Long.MIN_VALUE) {

@@ -7,6 +7,7 @@ import kr.lunaslight.mod.module.setting.BooleanSetting;
 import kr.lunaslight.mod.util.ChatState;
 import kr.lunaslight.mod.util.LunaCompat;
 import kr.lunaslight.mod.util.NeogulData;
+import kr.lunaslight.mod.util.SwearFilter;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -29,14 +30,6 @@ public class NeogulSwearGuardModule extends Module {
 
 	private static volatile String channel = "";   // "전체", "섬", "동네", 모르면 빈 글
 	private static volatile String bypass = "";
-
-	/** 정규화 뒤 들어 있으면 욕설로 보는 말. */
-	private static final String[] WORDS = {
-			"시발", "씨발", "씨빨", "시빨", "싀발", "쉬발", "씨팔", "시팔", "씨바알", "시이발", "씨이발",
-			"병신", "븅신", "빙신", "병쉰", "지랄", "지럴", "좆", "존나", "존내", "쫀나", "개새끼", "개새", "새끼야", "썅", "씹", "염병", "옘병",
-			"미친놈", "미친년", "미친새끼", "또라이", "느금", "니애미", "니애비", "느그엄마", "니엄마", "애미", "걸레", "창녀", "창놈", "한남충", "김치녀",
-			"ㅅㅂ", "ㅆㅂ", "ㅂㅅ", "ㅄ", "ㅈㄹ", "ㅁㅊ", "ㅈㄴ", "ㄲㅈ", "ㄷㅊ", "ㅅㅂㄹㅁ", "ㅂㅁㅅ",
-			"fuck", "shit", "bitch", "asshole", "tlqkf", "qudtls", "wlfkf", "sibal", "ssibal"};
 
 	public NeogulSwearGuardModule() {
 		super("neogul_swear_guard", "전체채팅 욕설 방지", ModuleCategory.SERVER,
@@ -141,21 +134,8 @@ public class NeogulSwearGuardModule extends Module {
 		return false;
 	}
 
-	/** 띄어쓰기, 숫자, 기호를 빼고 소문자로 맞춘 뒤 욕설이 있는지 본다. */
+	/** 욕설(초성, 변형, 영타 포함)이 들었는지 - 자세한 규칙은 {@link SwearFilter}. */
 	static boolean hasSwear(String s) {
-		StringBuilder sb = new StringBuilder(s.length());
-		for (int i = 0; i < s.length(); i++) {
-			char c = Character.toLowerCase(s.charAt(i));
-			if ((c >= '가' && c <= '힣') || (c >= 'ㄱ' && c <= 'ㅣ') || (c >= 'a' && c <= 'z')) {
-				sb.append(c);
-			}
-		}
-		String n = sb.toString().toLowerCase(Locale.ROOT);
-		for (String w : WORDS) {
-			if (n.contains(w)) {
-				return true;
-			}
-		}
-		return false;
+		return SwearFilter.has(s);
 	}
 }

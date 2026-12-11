@@ -406,9 +406,11 @@ public final class NeogulData {
 		if (e == null) {
 			return ItemStack.EMPTY;
 		}
-		ItemStack base = LEARNED.get(e.key());
+		// 사용자: "빵 리팩이 안 입혀졌잖아" - 바닐라 빵의 한글 이름도 "빵"이라 인벤토리의 진짜 바닐라 빵이 "배운 모양"으로 들어가 서버 팩 모양을 가렸다.
+		// 서버 팩 모델이 있으면 그것을 먼저 쓰고, 없을 때만 배운 모양을 쓴다.
+		ItemStack base = modelIcon("i:" + e.key(), e.model());
 		if (base == null) {
-			base = modelIcon("i:" + e.key(), e.model());
+			base = LEARNED.get(e.key());
 		}
 		if (base == null) {
 			base = ICON_CACHE.computeIfAbsent("i:" + e.key(), k -> vanilla(e.icons()));

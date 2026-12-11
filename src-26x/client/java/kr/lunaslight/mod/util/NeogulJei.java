@@ -337,6 +337,19 @@ public final class NeogulJei {
 				List<Component> tip = new ArrayList<>();
 				tip.add(LunaCompat.textLiteral(hover.name()));
 				tip.add(LunaCompat.textLiteral("§7좌클릭/R 얻는 법  우클릭/U 쓰임새"));
+				try {   // 49-829차: 요리 점수(무역 포인트)와 유저상점 시세도 같이
+					long[] tp = NeogulTradePoints.ofName(hover.name());
+					if (tp != null) {
+						int c = tp[1] == Long.MIN_VALUE || tp[1] == 0 ? 0xE3B55A : (tp[1] > 0 ? 0x7ED957 : 0xE0645A);
+						tip.add(Component.literal(NeogulTradePoints.text(tp)).withColor(c));
+					}
+					long[] mk = NeogulTradePoints.marketOfName(hover.name());
+					if (mk != null) {
+						tip.add(Component.literal(String.format(java.util.Locale.ROOT, "유저상점 시세 %,d ~ %,d원", mk[0], mk[1])).withColor(0x8FD3FF));
+					}
+				} catch (Throwable t) {
+					LunaCompat.warnOnce("neogulJei:tip", t);
+				}
 				// 49-481차: 툴팁은 나중에 행렬 없이 그려지므로 실제 화면 좌표로
 				g.setComponentTooltipForNextFrame(font, tip, (int) Math.round(mx / tipK), (int) Math.round(my / tipK));
 			}

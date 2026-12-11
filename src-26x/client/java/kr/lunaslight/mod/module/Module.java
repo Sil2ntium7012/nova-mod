@@ -629,7 +629,11 @@ public abstract class Module {
 	}
 
 	private void hudBox(GuiGraphicsExtractor context, int bx, int by, int bw, int bh, float alpha) {
-		noteHudBox(bx, by, bw, bh);
+		// 사용자: "할 일, 핫타임 추천 둘 다 벽에 더 안 붙어" - 배경/윤곽선이 실제로 그려질 때만 여백(보이는 상자)으로 센다.
+		// 배경을 꺼 두면 4px 빈 여백이 화면 끝에 못 붙게 막고 있었다.
+		if (this == pixelEditing || (hudBg != null && alpha > 0.01f && hudShapeNow() != HUD_BOX_NONE && (hudBg.get() || hudBgOutline.get()))) {
+			noteHudBox(bx, by, bw, bh);
+		}
 		if (hudBg == null) {
 			return;
 		}
