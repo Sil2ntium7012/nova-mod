@@ -21,8 +21,13 @@ import java.util.Locale;
  */
 public class NeogulSwearGuardModule extends Module {
 
-	private final BooleanSetting everywhere = register(new BooleanSetting(
-			"everywhere", "모든 채널 검사", "끄면 전체채팅으로 보내는 글만 검사합니다. 켜면 섬, 동네 채팅도 검사합니다.", false));
+	// 49-836차(사용자: "욕설방지 지역채팅도 기본 세팅으로 하고 설정에서는 섬채팅도 확인하기로"): 채널마다 켜고 끈다. 전체·동네(지역)는 기본 켬, 섬은 기본 끔.
+	private final BooleanSetting checkAll = register(new BooleanSetting(
+			"check_all", "전체채팅 검사", "전체채팅으로 보내는 글에 욕설이 있는지 검사합니다. 지금 채널을 모를 때도 전체로 봅니다.", true));
+	private final BooleanSetting checkLocal = register(new BooleanSetting(
+			"check_local", "지역(동네)채팅 검사", "지역(동네)채팅으로 보내는 글에 욕설이 있는지 검사합니다.", true));
+	private final BooleanSetting checkIsland = register(new BooleanSetting(
+			"check_island", "섬채팅 검사", "섬채팅으로 보내는 글에 욕설이 있는지 검사합니다.", false));
 
 	// 49-828차(사용자: "채팅 테두리 - 전챗이면 노랑주황, 섬챗이면 초록, 지역채팅이면 주황"): 채팅 입력칸 테두리를 지금 채널 색으로
 	private final BooleanSetting border = register(new BooleanSetting(
@@ -121,13 +126,22 @@ public class NeogulSwearGuardModule extends Module {
 			bypass = "";
 			return true;
 		}
-		if (!everywhere.get() && !(channel.isEmpty() || channel.equals("전체"))) {
+		String ch = channel;
+		boolean checked = switch (ch) {
+			case "섬" -> checkIsland.get();
+			case "동네" -> checkLocal.get();
+			default -> checkAll.get();   // 전체, 또는 채널을 모를 때
+		};
+		if (!checked || !hasSwear(message)) {
 			return true;
 		}
-		if (!hasSwear(message)) {
-			return true;
-		}
-		client.execute(() -> LunaCompat.showScreen(client, new SwearConfirmScreen(message, () -> {
+		final String label = switch (ch) {
+			case "전체" -> "전체채팅";
+			case "섬" -> "섬채팅";
+			case "동네" -> "지역채팅";
+			default -> "채팅";
+		};
+		client.execute(() -> LunaCompat.showScreen(client, new SwearConfirmScreen(label, message, () -> {
 			bypass = message;
 			LunaCompat.sendChatOrCommand(client, message);
 		})));

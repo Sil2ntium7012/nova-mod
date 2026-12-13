@@ -50,6 +50,19 @@ public final class RiderCosmetics {
 		// 0.8블록 안이라 내 치장으로 잘못 보고 1인칭에서 숨겼다. 타지 않은 것은 한 번이라도 움직인 것(플레이어를 따라다니는 것)만 치장으로 본다.
 		// 49-833차(사용자: "아머스탠드 같은 건 아무것도 안 건드리면 되는데 왜 우리 모드만 / 채집섬 채집물이 랜덤하게 안 보임"):
 		// 타지 않은 디스플레이/거치대는 자리로 주인을 짐작하다 채집물 같은 서버 장식까지 숨겼다. 이제 건드리지 않는다(내 몸에 탄 치장만 숨김).
+		// 49-836차(사용자 /치장진단: "item_display 거리 0.0(y +0.0) 남한테 탐 [그대로 그림] ×2" - 타지 않고 내 발 자리에 정확히 겹친 디스플레이가 1인칭에 보임):
+		// 서버가 치장을 태우지 않고 플레이어 좌표에 그대로 붙여 둔 것. 채집물 같은 장식은 내 좌표와 0.05칸 안으로 겹치는 일이 없어 이 경우만 내 치장으로 본다.
+		if (e instanceof Display) {
+			for (Player p : e.level().players()) {
+				if (p.isSpectator()) {
+					continue;
+				}
+				double dx = e.getX() - p.getX(), dy = e.getY() - p.getY(), dz = e.getZ() - p.getZ();
+				if (dx * dx + dy * dy + dz * dz < 0.0025) {
+					return p;
+				}
+			}
+		}
 		if (!GUESS_UNMOUNTED || !moved(e)) {
 			return null;
 		}

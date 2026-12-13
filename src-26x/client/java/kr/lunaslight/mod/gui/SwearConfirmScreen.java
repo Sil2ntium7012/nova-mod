@@ -13,11 +13,11 @@ public class SwearConfirmScreen extends LunaScreenBase {
 
 	private final LunaConfirm confirm = new LunaConfirm();
 
-	public SwearConfirmScreen(String message, Runnable send) {
+	public SwearConfirmScreen(String label, String message, Runnable send) {
 		super(Component.literal("욕설 확인"));
 		Minecraft mc = Minecraft.getInstance();
 		String shown = message.length() > 60 ? message.substring(0, 60) + "…" : message;
-		confirm.showInfo(null, "전체채팅인데 욕설이 감지되었습니다", shown, "그래도 보내시겠습니까?", "보내기", "삭제", () -> {
+		confirm.showInfo(null, label + "에 욕설이 감지되었습니다", shown, "그래도 보내시겠습니까?", "보내기", "삭제", () -> {
 			mc.execute(send);
 		});
 	}

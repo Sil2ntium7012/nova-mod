@@ -61,7 +61,8 @@ public class DropDumpModule extends Module {
 		// 49-24차: "속도가 너무 느려 - 쫘라락이 돼야" → 초당 5~200칸(틱당 여러 칸), 기본 60.
 		// 49-430차(사용자: "기본 속도가 너무 느려 - 최대 속도가 기본이어야", "5초보다 200초가 더 빠름 - 이상하게 돼 있음"): 기본 = 최대 200,
 		// 단위가 "초"로 보여 거꾸로 읽혔다 - 초당 칸 수라 "칸/초". 예전 저장값(60)이 남지 않게 키를 바꿈.
-		slotsPerSecond = register(new IntSetting("speed_v2", "속도", "1초에 옮기는 칸 수입니다. 클수록 빠릅니다.", 200, 5, 200, 5).unit("칸/초"));
+		// 49-836차(사용자: "일괄정리 속도가 너무 느려"): 최대 200 → 400칸/초(틱당 20칸), 기본도 최대. 서버가 초당 약 500패킷을 넘기면 내보내므로(Paper 기본 한도) 400을 상한으로 둠.
+		slotsPerSecond = register(new IntSetting("speed_v3", "속도", "1초에 옮기는 칸 수입니다. 클수록 빠릅니다(너무 빠르면 서버가 막을 수 있어 400까지).", 400, 5, 400, 5).unit("칸/초"));
 
 		LunaCompat.registerScreenAfterRender(this::renderHighlight);
 	}
