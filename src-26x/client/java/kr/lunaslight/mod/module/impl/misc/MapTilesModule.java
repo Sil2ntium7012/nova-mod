@@ -43,20 +43,36 @@ public class MapTilesModule extends Module {
 	private final BooleanSetting numbers = register(new BooleanSetting(
 			"numbers", "번호로 칠하기", "그림을 칸으로 나누고 칸마다 칠할 색 번호를 보여 줍니다. 번호는 많이 쓰는 색부터 1, 2, 3…입니다.", false));
 	private final KeybindSetting keyNumbers = register(new KeybindSetting(
-			"key_numbers", "번호 켜고 끄기 키", "번호로 칠하기를 켜고 끕니다.", -1));
+			"key_numbers", "그림 설정 키(번호 안내 켜고 끄기)", "그림판을 연 동안 이 키로 번호 안내를 켜고 끕니다. 이 동안은 설계도 키(같은 O)가 설계도를 열지 않습니다.", com.mojang.blaze3d.platform.InputConstants.KEY_O));
 	private final IntSetting grid = register(new IntSetting(
 			"grid", "칸 수", "가로·세로로 나눌 칸 수입니다(32면 32×32).", 32, 4, 64, 1));
 	private final IntSetting colors = register(new IntSetting(
 			"colors", "색 수", "그림을 몇 가지 색으로 줄일지입니다. 팔레트 색 수에 맞추십시오.", 16, 2, 32, 1));
 	private final IntSetting focus = register(new IntSetting(
 			"focus", "강조 번호", "0이면 전부, 1 이상이면 그 번호의 칸만 밝게 보이고 나머지는 흐려집니다.", 0, 0, 32, 1));
-	private final IntSetting numSize = register(new IntSetting(
-			"num_size", "번호 그림 크기", "번호로 칠하기 화면의 한 변 길이입니다(픽셀). 칸이 작아 번호가 안 보이면 키우십시오.", 400, 160, 800, 10));
+	// 번호는 서버 그림판(체크무늬 판) 위에 겹쳐 뜬다 - 판의 화면 자리에 맞추는 값(화면 크기에 대한 %)
+	private final IntSetting boardW = register(new IntSetting(
+			"board_w", "판 가로 %", "그림판(체크무늬 판)의 가로 길이입니다(화면 가로 대비 %). 번호 칸이 판에 딱 맞게 조절하십시오.", 61, 10, 100, 1));
+	private final IntSetting boardH = register(new IntSetting(
+			"board_h", "판 세로 %", "그림판(체크무늬 판)의 세로 길이입니다(화면 세로 대비 %).", 74, 10, 100, 1));
+	private final IntSetting boardX = register(new IntSetting(
+			"board_x", "판 가로 이동 %", "판의 가운데가 화면 가운데에서 얼마나 오른쪽(+)/왼쪽(-)인지입니다.", 0, -50, 50, 1));
+	private final IntSetting boardY = register(new IntSetting(
+			"board_y", "판 세로 이동 %", "판의 가운데가 화면 가운데에서 얼마나 아래(+)/위(-)인지입니다.", 0, -50, 50, 1));
+	private final IntSetting fillAlpha = register(new IntSetting(
+			"fill_alpha", "칸 색 진하기 %", "번호 칸에 칠하는 색의 진하기입니다. 낮을수록 판이 비쳐 보입니다.", 45, 0, 100, 5));
 
 	// 49-832차: 서버의 그림판(/그림)이 열려 있는 동안에만 보이기
 	private final BooleanSetting onlyOpen = register(new BooleanSetting(
 			"only_open", "그림판 켰을 때만", "서버의 그림판(/그림)을 연 동안에만 그림을 띄웁니다. 끄면 항상 띄웁니다.", true));
 	private volatile boolean boardOpen;
+	private static volatile MapTilesModule instance;
+
+	/** 서버 그림판이 열려 있는 동안 true - 설계도 키(O)가 이때는 열리지 않게 한다. */
+	public static boolean boardActive() {
+		MapTilesModule m = instance;
+		return m != null && m.isEnabled() && m.boardOpen;
+	}
 
 	private int col = 1, row = 1;
 	private boolean spotRead;
@@ -69,6 +85,7 @@ public class MapTilesModule extends Module {
 	public MapTilesModule() {
 		super("map_tiles", "그림", ModuleCategory.FEATURE, "그림을 띄우고 화살표로 넘기기");
 		spot.hidden();
+		instance = this;
 		ClientReceiveMessageEvents.GAME.register((Component message, boolean overlay) -> {
 			if (overlay) {
 				return;
@@ -239,21 +256,19 @@ public class MapTilesModule extends Module {
 		ctx.fill(cx1 - 1, cy0, cx1, cy1, bc);
 	}
 
-	/** 번호로 칠하기: 칸마다 색을 칠하고 번호를 쓴다. 아래에는 번호별 색·칸 수. */
+	/** 번호로 칠하기: 서버 그림판 위에 겹쳐 칸마다 칠할 색 번호를 쓴다. 범례(번호별 색·칸 수)는 판 아래(자리가 없으면 위). */
 	private void drawNumbers(GuiGraphicsExtractor ctx, int sw, int sh) {
-		int n = grid.get(), side = numSize.get();
+		int n = grid.get();
+		int bw = Math.max(40, sw * boardW.get() / 100), bh = Math.max(40, sh * boardH.get() / 100);
+		int x = (sw - bw) / 2 + sw * boardX.get() / 100, y = (sh - bh) / 2 + sh * boardY.get() / 100;
 		MapPaint.Result res = MapPaint.get(col, row, n, colors.get());
-		int legendRows = res == null ? 0 : (res.pal.length + legendPerRow(side) - 1) / legendPerRow(side);
-		int totalH = side + (res == null ? 0 : 4 + legendRows * 11);
-		int x = position.get().resolveX(sw, side), y = position.get().resolveY(sh, totalH);
-		ctx.fill(x, y, x + side, y + side, 0xCC101318);
 		if (res == null) {
-			String t = "§7번호 계산 중…";
-			LunaCompat.drawHudText(ctx, client.font, t, x + 6, y + 6, 0xFFFFFFFF);
+			LunaCompat.drawHudText(ctx, client.font, "§7번호 계산 중…", x + 6, y + 6, 0xFFFFFFFF);
 			return;
 		}
-		float cs = side / (float) n;
+		float csx = bw / (float) n, csy = bh / (float) n;
 		int fo = Math.min(focus.get(), res.pal.length);
+		int fa = Math.max(0, Math.min(255, fillAlpha.get() * 255 / 100));
 		boolean canScale = LunaCompat.guiTransformSupported(ctx);
 		for (int cy = 0; cy < n; cy++) {
 			for (int cx = 0; cx < n; cx++) {
@@ -261,11 +276,11 @@ public class MapTilesModule extends Module {
 				if (v <= 0) {
 					continue;
 				}
-				int x0 = x + Math.round(cx * cs), x1 = x + Math.round((cx + 1) * cs) - 1;
-				int y0 = y + Math.round(cy * cs), y1 = y + Math.round((cy + 1) * cs) - 1;
+				int x0 = x + Math.round(cx * csx), x1 = x + Math.round((cx + 1) * csx) - 1;
+				int y0 = y + Math.round(cy * csy), y1 = y + Math.round((cy + 1) * csy) - 1;
 				boolean on = fo == 0 || fo == v;
 				int rgb = res.pal[v - 1];
-				ctx.fill(x0, y0, x1, y1, (on ? 0xFF000000 : 0x40000000) | rgb);
+				ctx.fill(x0, y0, x1, y1, ((on ? fa : fa / 4) << 24) | rgb);
 				if (!on) {
 					continue;
 				}
@@ -275,8 +290,9 @@ public class MapTilesModule extends Module {
 				if ((s < 0.45f) || (s < 1f && !canScale)) {
 					continue;
 				}
+				// 판이 흰색/체크무늬라 색이 옅으면 검정, 색이 진하면(진하기 높음 + 어두운 색) 흰색
 				int lum = (((rgb >> 16) & 0xFF) * 299 + ((rgb >> 8) & 0xFF) * 587 + (rgb & 0xFF) * 114) / 1000;
-				int tc = lum > 140 ? 0xFF000000 : 0xFFFFFFFF;
+				int tc = (lum < 110 && fa >= 150) ? 0xFFFFFFFF : 0xFF000000;
 				float tx = x0 + ((x1 - x0) - tw * s) / 2f, ty = y0 + ((y1 - y0) - 8 * s) / 2f;
 				if (s < 1f) {
 					LunaCompat.guiPush(ctx);
@@ -289,18 +305,35 @@ public class MapTilesModule extends Module {
 				}
 			}
 		}
-		// 범례: ■ 번호 (칸 수)
-		int per = legendPerRow(side), ly = y + side + 4;
+		// 안내: 십자선(화면 가운데)이 가리키는 칸의 색 번호
+		int mx = sw / 2, my = sh / 2;
+		if (mx >= x && mx < x + bw && my >= y && my < y + bh) {
+			int gx = Math.min(n - 1, (int) ((mx - x) / csx)), gy = Math.min(n - 1, (int) ((my - y) / csy));
+			int v = res.idx[gy * n + gx];
+			int x0 = x + Math.round(gx * csx), x1 = x + Math.round((gx + 1) * csx);
+			int y0 = y + Math.round(gy * csy), y1 = y + Math.round((gy + 1) * csy);
+			ctx.fill(x0, y0, x1, y0 + 1, 0xFFFFE9A8);
+			ctx.fill(x0, y1 - 1, x1, y1, 0xFFFFE9A8);
+			ctx.fill(x0, y0, x0 + 1, y1, 0xFFFFE9A8);
+			ctx.fill(x1 - 1, y0, x1, y1, 0xFFFFE9A8);
+			String g = v <= 0 ? "§7비움 (칠하지 않음)" : "§e" + v + "번 §7#" + String.format("%06X", res.pal[v - 1]) + " (이 색을 고르십시오)";
+			String lab = (gx + 1) + "," + (gy + 1) + "칸  " + g;
+			int lw = LunaCompat.getTextWidth(client.font, lab) + 8;
+			int lx = Math.max(2, Math.min(sw - lw - 2, mx - lw / 2)), lyy = Math.max(2, my - 26);
+			ctx.fill(lx, lyy, lx + lw, lyy + 12, 0xCC101318);
+			LunaCompat.drawHudText(ctx, client.font, lab, lx + 4, lyy + 2, 0xFFFFFFFF);
+		}
+		// 범례: ■ 번호·칸 수
+		int per = Math.max(1, Math.min(res.pal.length, Math.max(bw, 200) / 46));
+		int rows = (res.pal.length + per - 1) / per, lh = rows * 11 + 4;
+		int ly = y + bh + 4 + lh <= sh ? y + bh + 4 : Math.max(0, y - lh);
+		ctx.fill(x - 2, ly - 2, x + per * 46, ly + rows * 11, 0xB0101318);
 		for (int i = 0; i < res.pal.length; i++) {
 			int lx = x + (i % per) * 46, lyy = ly + (i / per) * 11;
 			boolean on = fo == 0 || fo == i + 1;
 			ctx.fill(lx, lyy, lx + 8, lyy + 8, (on ? 0xFF000000 : 0x60000000) | res.pal[i]);
 			LunaCompat.drawHudText(ctx, client.font, (i + 1) + "§7·" + res.cnt[i], lx + 11, lyy, on ? 0xFFFFFFFF : 0x80FFFFFF);
 		}
-	}
-
-	private static int legendPerRow(int side) {
-		return Math.max(1, side / 46);
 	}
 
 	@Override

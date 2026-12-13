@@ -27,6 +27,9 @@ public final class RiderCosmetics {
 	private RiderCosmetics() {
 	}
 
+	/** 타지 않은 치장을 자리로 짐작해 숨길지(끔 - 채집물 같은 서버 장식을 잘못 숨겨서). */
+	private static final boolean GUESS_UNMOUNTED = false;
+
 	private static boolean cosmeticKind(Entity e) {
 		if (e instanceof Display) {
 			return true;
@@ -45,7 +48,9 @@ public final class RiderCosmetics {
 		}
 		// 49-754차(사용자: "양배추가 아직도 가까이 가면 안 보임"): 서버 가구/작물(Nexo 가구 = 제자리 표시 엔티티)에 다가서면
 		// 0.8블록 안이라 내 치장으로 잘못 보고 1인칭에서 숨겼다. 타지 않은 것은 한 번이라도 움직인 것(플레이어를 따라다니는 것)만 치장으로 본다.
-		if (!moved(e)) {
+		// 49-833차(사용자: "아머스탠드 같은 건 아무것도 안 건드리면 되는데 왜 우리 모드만 / 채집섬 채집물이 랜덤하게 안 보임"):
+		// 타지 않은 디스플레이/거치대는 자리로 주인을 짐작하다 채집물 같은 서버 장식까지 숨겼다. 이제 건드리지 않는다(내 몸에 탄 치장만 숨김).
+		if (!GUESS_UNMOUNTED || !moved(e)) {
 			return null;
 		}
 		Player best = null;
@@ -70,13 +75,19 @@ public final class RiderCosmetics {
 		return best;
 	}
 
-	/** 처음 본 자리와 움직였는지. 렌더 스레드에서만 쓴다. 엔티티가 사라지면 같이 지워진다. */
+	/** 마지막 본 자리, 치장으로 확정했는지, 플레이어 곁에서 움직인 횟수. 렌더 스레드에서만 쓴다. 엔티티가 사라지면 같이 지워진다. */
 	private static final java.util.Map<Entity, double[]> FIRST = new java.util.WeakHashMap<>();
 
+	/**
+	 * 49-833차(사용자: "옛날에 고쳤던 채집섬에서 채집물들이 랜덤하게 안 보인대"): 예전에는 한 번이라도 움직인 디스플레이면 치장으로 봐서,
+	 * 채집물처럼 다시 나타나며 자리가 바뀌는 서버 디스플레이가 곁에 서면 숨겨졌다. 이제 "플레이어 바로 곁(0.6칸 안)에서 움직인 일"이
+	 * 3번 이상 쌓여야(= 정말 플레이어를 따라다닌 것) 치장으로 확정하고, 확정한 뒤로는 계속 치장으로 본다.
+	 * 멀리서 한 번 옮겨진 것(리스폰, 이동)은 세지 않고, 곁에서 움직이지 않는 것은 늘 치장이 아니다.
+	 */
 	private static boolean moved(Entity e) {
 		double[] f = FIRST.get(e);
 		if (f == null) {
-			FIRST.put(e, new double[]{e.getX(), e.getY(), e.getZ(), 0});
+			FIRST.put(e, new double[]{e.getX(), e.getY(), e.getZ(), 0, 0});
 			return false;
 		}
 		if (f[3] != 0) {
@@ -84,8 +95,35 @@ public final class RiderCosmetics {
 		}
 		double dx = e.getX() - f[0], dy = e.getY() - f[1], dz = e.getZ() - f[2];
 		if (dx * dx + dy * dy + dz * dz > 1.0e-4) {
-			f[3] = 1;
-			return true;
+			f[0] = e.getX();
+			f[1] = e.getY();
+			f[2] = e.getZ();
+			if (nearAnyPlayer(e, 0.36)) {
+				f[4]++;
+				if (f[4] >= 3) {
+					f[3] = 1;
+					return true;
+				}
+			} else {
+				f[4] = 0;   // 멀리서 옮겨진 것(리스폰, 이동)은 따라다니는 게 아니다
+			}
+		}
+		return false;
+	}
+
+	private static boolean nearAnyPlayer(Entity e, double maxSq) {
+		for (Player p : e.level().players()) {
+			if (p.isSpectator()) {
+				continue;
+			}
+			double ex = e.getX() - p.getX(), ez = e.getZ() - p.getZ();
+			if (ex * ex + ez * ez > maxSq) {
+				continue;
+			}
+			double ey = e.getY() - p.getY();
+			if (ey >= -0.5 && ey <= p.getBbHeight() + 1.0) {
+				return true;
+			}
 		}
 		return false;
 	}

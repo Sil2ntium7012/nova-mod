@@ -43,6 +43,20 @@ public class NeogulCoalSavedModule extends Module {
 				LunaCompat.warnOnce("coalSaved:chat", t);
 			}
 		});
+		kr.lunaslight.mod.util.LocalCommands.register("석탄절약", a -> {
+			try {
+				NeogulCoalSaved.scanOnce();
+				if (a.endsWith("다시")) {
+					NeogulCoalSaved.reset();
+					NeogulCoalSaved.scanOnce();
+					kr.lunaslight.mod.util.LocalCommands.say("§e[Nova] 지난 기록부터 다시 세는 중입니다. 잠시 뒤에 /석탄절약 으로 확인해 주십시오.");
+				} else {
+					kr.lunaslight.mod.util.LocalCommands.say(message());
+				}
+			} catch (Throwable t) {
+				LunaCompat.warnOnce("coalSaved:cmd2", t);
+			}
+		});
 		try {
 			ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
 				try {
@@ -57,9 +71,9 @@ public class NeogulCoalSavedModule extends Module {
 					if (c.endsWith("다시")) {
 						NeogulCoalSaved.reset();
 						NeogulCoalSaved.scanOnce();
-						LunaCompat.printLocalMessage(client, "§e[Nova] 지난 기록부터 다시 세는 중입니다. 잠시 뒤에 /석탄절약 으로 확인해 주십시오.");
+						kr.lunaslight.mod.util.LocalCommands.say("§e[Nova] 지난 기록부터 다시 세는 중입니다. 잠시 뒤에 /석탄절약 으로 확인해 주십시오.");
 					} else {
-						LunaCompat.printLocalMessage(client, message());
+						kr.lunaslight.mod.util.LocalCommands.say(message());
 					}
 					return false;   // 서버로 보내지 않는다
 				} catch (Throwable t) {
