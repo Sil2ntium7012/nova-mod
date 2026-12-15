@@ -36,6 +36,13 @@ public class MapTilesModule extends Module {
 	private final PositionSetting position = register(new PositionSetting(
 			"position", "위치", "그림이 뜨는 자리입니다.", HudPosition.of(HudPosition.Anchor.TOP_RIGHT, 6, 6)));
 	private final StringSetting spot = register(new StringSetting("spot", "보던 자리", "", "1,1"));
+	// 49-842차(사용자: "재접속하고 나면 갑자기 그림이 보임"): 항상 띄우던 것을 서버 그림판(/그림)을 연 동안에만 띄운다. 감지를 못 할 때를 위해 켜고 끄는 키와 [항상 보이기]도 둔다.
+	private final BooleanSetting always = register(new BooleanSetting(
+			"always", "항상 보이기", "그림판을 안 열어도 항상 띄웁니다. 끄면 서버 그림판(/그림)을 연 동안에만 뜹니다.", false));
+	private final KeybindSetting keyToggle = register(new KeybindSetting(
+			"key_toggle", "그림 켜고 끄기 키", "그림판 감지가 안 될 때 손으로 켜고 끄는 키입니다. 비워 두면 안 씁니다.", -1));
+	private volatile boolean boardOpen;
+	private boolean dT;
 	private int col = 1, row = 1;
 	private boolean spotRead;
 	private boolean dL, dR, dU, dD;
@@ -47,6 +54,16 @@ public class MapTilesModule extends Module {
 	public MapTilesModule() {
 		super("map_tiles", "그림", ModuleCategory.FEATURE, "그림을 띄우고 화살표로 넘기기");
 		spot.hidden();
+		try {
+			kr.lunaslight.mod.util.ChatState.addLoggedListener(this::onChat);   // 채팅창에 들어간 줄 전부(시스템 줄 포함)
+			net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((net.minecraft.network.chat.Component m, boolean overlay) -> {
+				if (!overlay && m != null) {
+					onChat(m.getString());
+				}
+			});
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("mapTiles:chat", t);
+		}
 		register(new ActionSetting("pick", "압축 파일 고르기", "그림이 든 zip 파일을 고릅니다(윈도우 파일 창).", "고르기", this::pickFile));
 	}
 
@@ -75,8 +92,21 @@ public class MapTilesModule extends Module {
 		th.start();
 	}
 
+	private void onChat(String raw) {
+		if (raw == null) {
+			return;
+		}
+		String t = raw.replace(" ", "");
+		if (t.contains("그림판을접었습니다") || t.contains("그림판을닫았습니다")) {
+			boardOpen = false;
+		} else if (t.contains("왼쪽은도구,오른쪽은색입니다") || t.contains("/그림닫기또는왼쪽도구") || t.contains("그림판을열었습니다")) {
+			boardOpen = true;
+		}
+	}
+
+	/** 그림판이 열려 있을 때(또는 항상 보이기, 설정 화면 미리보기). */
 	private boolean shown() {
-		return true;   // 되돌림: 항상 띄운다(그림판 감지는 안 쓴다)
+		return always.get() || boardOpen || isPreview();
 	}
 
 	private void readSpot() {
@@ -117,6 +147,14 @@ public class MapTilesModule extends Module {
 			spot.setValue("1,1");
 			changedAt = System.currentTimeMillis();
 		}
+		if (client.player == null) {
+			boardOpen = false;   // 서버를 나가면 닫힌 것으로
+		}
+		boolean tg = keyToggle.isBound() && LunaCompat.screenOf(client) == null && keyToggle.isDown(client);
+		if (tg && !dT) {
+			boardOpen = !boardOpen;
+		}
+		dT = tg;
 		readSpot();
 		MapTiles.ensure(path.get());
 		boolean free = LunaCompat.screenOf(client) == null && MapTiles.ready() && shown();   // 화면(채팅·설정)이 떠 있으면 키를 가로채지 않는다

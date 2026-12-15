@@ -281,6 +281,8 @@ public final class ModuleManager {
 		register(new SprintToggleModule());
 		register(new ScreenshotToolModule());
 		register(new AutoReconnectModule());
+		registerReflectively("kr.lunaslight.mod.module.impl.misc.ChatKeyFixModule");   // 49-840차: 채팅 키 만료 → 자동 재접속
+		registerReflectively("kr.lunaslight.mod.module.impl.misc.ConcertPayModule");   // 49-841차: 콘서트 입금 자동 승인
 		register(new kr.lunaslight.mod.module.impl.misc.SessionFixModule());   // 49-106차: 세션 만료 화면에서 바로 세션 새로 받아 재접속
 		// 49-6차: 실동작 없는 스텁이라 목록에서 임시 제외(가짜 기능 노출 방지) - 구현 완성 시 재등록
 		register(new TabListLimitModule()); // 49-42차: 스텁 → collectPlayerEntries 믹스인
