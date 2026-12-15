@@ -83,6 +83,84 @@ public class DropProtectionModule extends Module {
 			} catch (Throwable ignored) {
 			}
 		});
+		// 49-838차(사용자: "아이템 버리기 방지가 인벤에서 버릴 때 작동 안 함"): 화면(인벤토리, 상자 등)이 열려 있을 때의 버리기는 키 큐가 아니라
+		// 화면 처리라 위 가로채기가 안 닿았다. 화면에서 칸 위 Q(Ctrl+Q)와 든 채 창 밖 클릭을 같은 정책으로 막는다.
+		try {
+			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+				if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+					net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen)
+							.register((sc, e) -> screenKey(sc, e.key()));
+					net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen)
+							.register((sc, e) -> screenClick(sc, e.x(), e.y()));
+				}
+			});
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("dropProtection:screen", t);
+		}
+	}
+
+	/** 화면에서 버리려 한다: 허용하면 true(바닐라가 그대로 버림), 막으면 false. */
+	private boolean screenDropAllowed(ItemStack stack) {
+		if (!isEnabled() || stack == null || stack.isEmpty()) {
+			return true;
+		}
+		if (blockAllDrops.get()) {
+			LunaCompat.sendActionBar(client, "§c버리기가 차단되어 있습니다 (Nova 설정 → 아이템 버리기 보호)");
+			return false;
+		}
+		if (requireDoublePressForTools.get() && isProtected(stack)) {
+			boolean same = pendingItem != null && pendingItem == stack.getItem();
+			if (same && tickCounter - lastToolDropAttemptTick <= doublePressWindowTicks.get()) {
+				lastToolDropAttemptTick = -1000;
+				pendingItem = null;
+				return true;
+			}
+			lastToolDropAttemptTick = tickCounter;
+			pendingItem = stack.getItem();
+			LunaCompat.sendActionBar(client, "§e한 번 더 누르면 버려집니다 §7(" + stack.getHoverName().getString() + ")");
+			return false;
+		}
+		return true;
+	}
+
+	private boolean screenKey(Object screen, int key) {
+		try {
+			if (!isEnabled() || client.player == null || client.options == null) {
+				return true;
+			}
+			int dropCode = LunaCompat.boundKeyCode(LunaCompat.getKeyBindingField(client.options, "dropKey", "keyDrop"));
+			if (key != dropCode || !(screen instanceof kr.lunaslight.mod.mixin.ContainerScreenAccessorMixin acc)) {
+				return true;
+			}
+			net.minecraft.world.inventory.Slot hs = acc.lunaslight$hoveredSlot();
+			if (hs == null || !hs.hasItem() || !hs.mayPickup(client.player)) {
+				return true;
+			}
+			return screenDropAllowed(hs.getItem());
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("dropProtection:screenKey", t);
+			return true;
+		}
+	}
+
+	private boolean screenClick(Object screen, double x, double y) {
+		try {
+			if (!isEnabled() || client.player == null
+					|| !(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+					|| !(screen instanceof kr.lunaslight.mod.mixin.ContainerScreenAccessorMixin acc)) {
+				return true;
+			}
+			ItemStack carried = cs.getMenu().getCarried();
+			if (carried.isEmpty()) {
+				return true;
+			}
+			int l = acc.lunaslight$leftPos(), t = acc.lunaslight$topPos();
+			boolean outside = x < l || y < t || x >= l + acc.lunaslight$imageWidth() || y >= t + acc.lunaslight$imageHeight();
+			return !outside || screenDropAllowed(carried);
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("dropProtection:screenClick", t);
+			return true;
+		}
 	}
 
 	/**

@@ -658,7 +658,6 @@ public class BlueprintModule extends Module implements MeasureHook.Handler {
 	public static boolean ownsGlobalKey(com.mojang.blaze3d.platform.InputConstants.Key key) {
 		BlueprintModule m = instance;
 		if (m == null || key == null || !m.isEnabled() || m.client == null || m.client.player == null
-				|| kr.lunaslight.mod.module.impl.misc.MapTilesModule.boardActive()
 				|| LunaCompat.screenOf(m.client) != null || !m.openKey.isBound() || m.openKey.isMouse()) {
 			return false;
 		}
@@ -690,7 +689,7 @@ public class BlueprintModule extends Module implements MeasureHook.Handler {
 			return;
 		}
 		boolean noScreen = LunaCompat.screenOf(client) == null;
-		boolean open = noScreen && !kr.lunaslight.mod.module.impl.misc.MapTilesModule.boardActive() && openKey.isDown(client);
+		boolean open = noScreen && openKey.isDown(client);
 		if (open && !openHeld) {
 			LunaCompat.setScreen(new kr.lunaslight.mod.gui.BlueprintScreen(null));
 		}

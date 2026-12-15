@@ -389,16 +389,16 @@ public class LunarisLinkModule extends Module {
 		load();
 		StringBuilder sb = new StringBuilder();
 		sb.append(linked() ? "연동됨" : "코드 없음");
-		sb.append("  |  일퀘 ").append(quest ? "완료" : "아직");
-		sb.append("  |  피로도 ").append(fills).append("회");
+		sb.append(" | 일퀘 ").append(quest ? "완료" : "아직");
+		sb.append(" | 피로도 ").append(fills).append("회");
 		if (potions > 0) {
-			sb.append("  |  피로회복제 ").append(potions).append("개");
+			sb.append(" | 피로회복제 ").append(potions).append("개");
 		}
 		if (max > 0) {
 			sb.append(" (지금 ").append(cur).append("/").append(max).append(")");
 		}
 		if (note != null && !note.isEmpty()) {
-			sb.append("  |  ").append(note);
+			sb.append(" | ").append(note);
 		}
 		return sb.toString();
 	}

@@ -163,7 +163,8 @@ public final class MapTiles {
 	/** (가로, 세로) 조각 그림. 1부터. 없으면 null. 렌더 스레드에서만. */
 	public static Tex tile(Minecraft client, int col, int row) {
 		byte[] b = tiles.get(key(col, row));
-		return b == null ? null : texture(client, "t" + col + "_" + row, b);
+		int th = targetH / 16 * 16;   // 크기가 조금씩 바뀔 때마다 다시 만들지 않게 16 단위로
+		return b == null ? null : texture(client, "t" + col + "_" + row + "@" + th, b, th);
 	}
 
 	/** 조각 그림 PNG 원본(번호 칠하기 계산용). 없으면 null. */
@@ -177,7 +178,17 @@ public final class MapTiles {
 		return b == null ? null : texture(client, "ov", b);
 	}
 
+	/**
+	 * 49-838차(사용자 사진: "격자가 왜 이래" - 가는 격자선이 끊기고 번호가 뭉개짐): 원본이 화면에 그리는 크기보다 훨씬 크면 그냥 줄여 그릴 때 선이 군데군데 빠진다.
+	 * 모듈이 매 프레임 화면에 그릴 높이(픽셀)를 알려 주면, 그보다 크게 불러온 그림은 그 크기로 한 번 줄여서(올림 보간) 올린다.
+	 */
+	public static volatile int targetH;
+
 	private static Tex texture(Minecraft client, String key, byte[] bytes) {
+		return texture(client, key, bytes, 0);
+	}
+
+	private static Tex texture(Minecraft client, String key, byte[] bytes, int fitH) {
 		Tex hit = CACHE.get(key);
 		if (hit != null) {
 			return hit;
@@ -185,6 +196,15 @@ public final class MapTiles {
 		try {
 			NativeImage img = NativeImage.read(new ByteArrayInputStream(bytes));
 			int w = pngSize(bytes, 16), h = pngSize(bytes, 20);
+			if (fitH >= 64 && h > fitH * 1.25 && w > 0) {
+				int nw = Math.max(1, Math.round(w * (fitH / (float) h)));
+				NativeImage small = new NativeImage(nw, fitH, false);
+				img.resizeSubRectTo(0, 0, w, h, small);
+				img.close();
+				img = small;
+				w = nw;
+				h = fitH;
+			}
 			Identifier id = LunaCompat.registerImageTexture(client, "maptiles/" + key + "_" + (seq++), img);
 			if (id == null || w <= 0 || h <= 0) {
 				return null;

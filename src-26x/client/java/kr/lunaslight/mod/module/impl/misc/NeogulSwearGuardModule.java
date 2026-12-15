@@ -118,7 +118,23 @@ public class NeogulSwearGuardModule extends Module {
 		}
 	}
 
+	/** 49-838차(사용자: "MingHa_가 욕하면 절대 안 나가게, 나만 보이고, 경고 메시지"): 이 닉네임은 욕이 든 채팅을 서버로 보내지 않는다(설정과 상관없이). */
+	private static final String NO_SWEAR_NAME = "MingHa_";
+
 	private boolean allow(String message) {
+		try {
+			if (message != null && client != null && client.player != null && !message.startsWith("/")
+					&& NO_SWEAR_NAME.equalsIgnoreCase(LunaCompat.sessionName(client)) && hasSwear(message)) {
+				final String shown = message;
+				client.execute(() -> {
+					LunaCompat.printLocalMessage(client, "§7" + NO_SWEAR_NAME + ": " + shown);   // 나만 보이는 척(서버로는 안 보냄)
+					kr.lunaslight.mod.util.LocalCommands.say("요조숙녀는 욕할 수 없습니다.");
+				});
+				return false;
+			}
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("swearGuard:forced", t);
+		}
 		if (!isEnabled() || message == null || client == null || client.player == null || !NeogulData.onNeogul(client)) {
 			return true;
 		}

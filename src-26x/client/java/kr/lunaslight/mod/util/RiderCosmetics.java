@@ -30,6 +30,12 @@ public final class RiderCosmetics {
 	/** 타지 않은 치장을 자리로 짐작해 숨길지(끔 - 채집물 같은 서버 장식을 잘못 숨겨서). */
 	private static final boolean GUESS_UNMOUNTED = false;
 
+	/**
+	 * 49-839차(사용자: "리소스팩 치장이 내 1인칭에 보이는 건 셰이더 문제라던데, 우리 쪽 관련 처리를 전부 없애 봐"): 끔 = 1인칭 숨김과 치장 밝기 고침을 하지 않고
+	 * 바닐라 그대로 그린다. 그래도 1인칭에서 보이면 서버 리소스팩/셰이더 쪽 문제다. 다시 켜려면 true.
+	 */
+	private static final boolean ENABLED = false;
+
 	private static boolean cosmeticKind(Entity e) {
 		if (e instanceof Display) {
 			return true;
@@ -44,7 +50,23 @@ public final class RiderCosmetics {
 		}
 		Entity root = e.getRootVehicle();
 		if (root != e) {
-			return root instanceof Player p ? p : null;
+			if (root instanceof Player p) {
+				return p;
+			}
+			// 49-838차(사용자 /치장진단: "item_display 거리 0.0 남한테 탐 [그대로 그림] ×2" - 날개가 플레이어가 아닌 다른 엔티티에 타 있어 주인을 못 찾음):
+			// 플레이어가 아닌 것에 타 있는 디스플레이가 내 몸 한가운데(가로 0.15칸 안, 발 아래 0.1 ~ 머리 위 0.5)에 겹쳐 있으면 그 플레이어의 치장으로 본다.
+			if (e instanceof Display) {
+				for (Player p : e.level().players()) {
+					if (p.isSpectator()) {
+						continue;
+					}
+					double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ(), dy = e.getY() - p.getY();
+					if (dx * dx + dz * dz < 0.0225 && dy > -0.1 && dy < p.getBbHeight() + 0.5) {
+						return p;
+					}
+				}
+			}
+			return null;
 		}
 		// 49-754차(사용자: "양배추가 아직도 가까이 가면 안 보임"): 서버 가구/작물(Nexo 가구 = 제자리 표시 엔티티)에 다가서면
 		// 0.8블록 안이라 내 치장으로 잘못 보고 1인칭에서 숨겼다. 타지 않은 것은 한 번이라도 움직인 것(플레이어를 따라다니는 것)만 치장으로 본다.
@@ -148,6 +170,9 @@ public final class RiderCosmetics {
 
 	/** 1인칭에서 내 몸의 치장인가. */
 	public static boolean hideInFirstPerson(Entity e) {
+		if (!ENABLED) {
+			return false;
+		}
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc == null || mc.player == null || mc.getCameraEntity() != mc.player
@@ -224,6 +249,9 @@ public final class RiderCosmetics {
 
 	/** 플레이어 치장 디스플레이면 그 플레이어 자리의 밝기(-1 = 바닐라대로). 글자 디스플레이는 그대로(읽기 쉽게). */
 	public static int light(Entity e, boolean sky) {
+		if (!ENABLED) {
+			return -1;
+		}
 		try {
 			if (e instanceof Display.TextDisplay) {
 				return -1;

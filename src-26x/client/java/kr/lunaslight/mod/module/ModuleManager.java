@@ -140,6 +140,8 @@ public final class ModuleManager {
 		registerReflectively("kr.lunaslight.mod.module.impl.inventory.InventorySortModule");
 		// 49-565차: 아이템 펼치기(Shift + 휠클릭 = 빈 칸마다 1개씩)
 		registerReflectively("kr.lunaslight.mod.module.impl.inventory.ItemSpreadModule");
+		// 49-838차: 지난 조합 올리기(작업대에서 마지막으로 만든 배치를 다시 올림 - 제작 도우미와 별개)
+		registerReflectively("kr.lunaslight.mod.module.impl.inventory.LastCraftModule");
 		// 49-27차: 아이템 찾기(열어 본 상자 기록 - Slot/Container 의존)
 		registerReflectively("kr.lunaslight.mod.module.impl.inventory.ItemFinderModule");
 		// 49-562차: 상자 정보창(상자를 보면 옆에 SAO 느낌 창으로 내용물)

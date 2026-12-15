@@ -18,6 +18,17 @@ public final class ChatAnim {
 	private static float startPx;
 	private static long startMs;
 	private static int beforeSize = -1;
+	/** 49-837차(사용자 사진: "중첩 메시지(×2)가 올라올 때 채팅이 새로고침되듯 팍 움직임"): ×N을 붙이고 채팅을 다시 접는(rescaleChat) 동안은 줄이 전부 다시 들어가므로 애니메이션을 하지 않는다. */
+	private static int suppress;
+
+	public static void suppressBegin() {
+		suppress++;
+	}
+
+	public static void suppressEnd() {
+		suppress = Math.max(0, suppress - 1);
+		beforeSize = -1;
+	}
 
 	private static java.lang.reflect.Field listField;
 	private static java.lang.reflect.Method lineHeightM, scaleM;
@@ -67,11 +78,11 @@ public final class ChatAnim {
 	}
 
 	public static void beforeAdd(Object chat) {
-		beforeSize = enabled ? size(chat) : -1;
+		beforeSize = enabled && suppress == 0 ? size(chat) : -1;
 	}
 
 	public static void afterAdd(Object chat) {
-		if (!enabled || beforeSize < 0) {
+		if (!enabled || suppress > 0 || beforeSize < 0) {
 			return;
 		}
 		int added = size(chat) - beforeSize;

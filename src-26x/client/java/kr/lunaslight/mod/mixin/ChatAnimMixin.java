@@ -18,6 +18,16 @@ public abstract class ChatAnimMixin {
 	@Unique
 	private boolean lunaslight$animPushed;
 
+	@Inject(method = "rescaleChat", at = @At("HEAD"), require = 0)
+	private void lunaslight$rescaleBegin(CallbackInfo ci) {
+		ChatAnim.suppressBegin();
+	}
+
+	@Inject(method = "rescaleChat", at = @At("RETURN"), require = 0)
+	private void lunaslight$rescaleEnd(CallbackInfo ci) {
+		ChatAnim.suppressEnd();
+	}
+
 	@Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), require = 0)
 	private void lunaslight$animBefore(CallbackInfo ci) {
 		ChatAnim.beforeAdd(this);

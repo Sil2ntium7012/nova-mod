@@ -3210,9 +3210,16 @@ public class LunaClientScreen extends LunaScreenBase {
 		return right - controlWidth(s) - 8 - RESET_W + 3;
 	}
 
+	/** 49-837차(사용자 사진: "연동 상태 글이 이름과 겹쳐 끊긴다"): 이름 자리를 뺀 폭에 안 들어가면 끝을 …로 줄인다. */
+	private String infoFit(kr.lunaslight.mod.module.setting.InfoSetting inf) {
+		String t = inf.text();
+		int avail = curRowW - 36 - LunaDraw.width(font, inf.getDisplayName());
+		return LunaDraw.width(font, t) <= avail || avail < 40 ? t : LunaDraw.ellipsize(font, t, avail);
+	}
+
 	private int controlWidth(Setting<?> s) {
 		if (s instanceof kr.lunaslight.mod.module.setting.InfoSetting inf) {
-			return LunaDraw.width(font, inf.text()) + 2;   // 49-271차: 보기만 하는 줄
+			return LunaDraw.width(font, infoFit(inf)) + 2;   // 49-271차: 보기만 하는 줄
 		}
 		if (s instanceof ActionSetting as) {
 			return LunaDraw.width(font, as.getButtonLabel()) + 18;
@@ -3364,8 +3371,11 @@ public class LunaClientScreen extends LunaScreenBase {
 			}
 		} else if (s instanceof kr.lunaslight.mod.module.setting.InfoSetting inf) {
 			// 49-271차: 보기만 하는 줄 - 오른쪽에 글자(없으면 흐리게)
-			String tv = inf.text();
+			String tv = infoFit(inf);
 			LunaDraw.text(ctx, font, tv, right - LunaDraw.width(font, tv), ty, inf.empty() ? LunaDraw.TEXT_DIM : LunaDraw.TEXT);
+			if (hovered && !tv.equals(inf.text())) {
+				hoverTip = inf.text();   // 49-837차: 잘렸으면 마우스를 올려 전체 보기
+			}
 		} else if (s instanceof ActionSetting as) {
 			// 49-89차: 버튼 설정 - 오른쪽 알약 하나
 			String lb = as.getButtonLabel();
