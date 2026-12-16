@@ -34,7 +34,7 @@ public final class RiderCosmetics {
 	 * 49-839차(사용자: "리소스팩 치장이 내 1인칭에 보이는 건 셰이더 문제라던데, 우리 쪽 관련 처리를 전부 없애 봐"): 끔 = 1인칭 숨김과 치장 밝기 고침을 하지 않고
 	 * 바닐라 그대로 그린다. 그래도 1인칭에서 보이면 서버 리소스팩/셰이더 쪽 문제다. 다시 켜려면 true.
 	 */
-	private static final boolean ENABLED = false;
+	private static final boolean ENABLED = true;
 
 	private static boolean cosmeticKind(Entity e) {
 		if (e instanceof Display) {
@@ -61,7 +61,7 @@ public final class RiderCosmetics {
 						continue;
 					}
 					double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ(), dy = e.getY() - p.getY();
-					if (dx * dx + dz * dz < 0.0225 && dy > -0.1 && dy < p.getBbHeight() + 0.5) {
+					if (dx * dx + dz * dz < 0.16 && dy > -0.6 && dy < p.getBbHeight() + 1.0) {
 						return p;
 					}
 				}

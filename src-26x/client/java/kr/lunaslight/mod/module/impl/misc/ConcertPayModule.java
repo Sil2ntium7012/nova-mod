@@ -6,11 +6,10 @@ import kr.lunaslight.mod.module.Module;
 import kr.lunaslight.mod.module.ModuleCategory;
 import kr.lunaslight.mod.module.setting.BooleanSetting;
 import kr.lunaslight.mod.module.setting.StringSetting;
+import kr.lunaslight.mod.util.ChatState;
 import kr.lunaslight.mod.util.LocalCommands;
 import kr.lunaslight.mod.util.LunaCompat;
 import kr.lunaslight.mod.util.NeogulData;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.network.chat.Component;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -48,7 +47,7 @@ public class ConcertPayModule extends Module {
 
 	/** 맨 앞 "[시각] 닉네임님이 N원을 송금했습니다. (받은 금액: M원". 앞에 다른 글이 붙으면(채팅 줄 등) 안 맞는다. */
 	private static final Pattern LINE = Pattern.compile(
-			"^\\s*(?:\\[\\d{1,2}:\\d{2}\\]\\s*)?([A-Za-z0-9_]{3,16})님이 ([\\d,]{1,15})원을 송금했습니다\\.\\s*\\(받은 금액: ([\\d,]{1,15})원");
+			"^[^\\p{L}\\p{N}:]*(?:\\[\\d{1,2}:\\d{2}\\]\\s*)?([A-Za-z0-9_]{3,16})님이 ([\\d,]{1,15})원을 송금했습니다\\.\\s*\\(받은 금액: ([\\d,]{1,15})원");
 
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
 
@@ -56,16 +55,9 @@ public class ConcertPayModule extends Module {
 		super("concert_pay", "콘서트 입금 승인", ModuleCategory.SERVER, "송금 알림 줄을 읽어 Luna Concert 신청을 자동 승인(관리자 전용)");
 		serverGroup("너굴마을");
 		newFeature("49-841");
-		try {
-			// GAME = 서버가 보낸 시스템 메시지. 플레이어 채팅(CHAT)은 일부러 안 듣는다.
-			ClientReceiveMessageEvents.GAME.register((Component message, boolean overlay) -> {
-				if (!overlay) {
-					onSystem(message);
-				}
-			});
-		} catch (Throwable t) {
-			LunaCompat.warnOnce("concertPay:init", t);
-		}
+		// 49-842차(사용자: "안되는데?" - 송금 줄이 와도 반응 없음): GAME 이벤트는 이 서버의 송금 줄에 안 불렸다.
+		// 다른 모듈(지출 기록 등)처럼 채팅창에 실제로 들어간 줄을 읽는다. 플레이어 채팅은 "이름: 말" 꼴이라 줄 맨 앞 고정 규칙에 안 걸린다.
+		ChatState.addLoggedListener(this::onLine);
 	}
 
 	@Override
@@ -85,12 +77,12 @@ public class ConcertPayModule extends Module {
 		return sb.toString();
 	}
 
-	private void onSystem(Component message) {
+	private void onLine(String raw) {
 		try {
-			if (message == null || !isEnabled() || client == null || client.player == null || !NeogulData.isAdmin(client) || !NeogulData.onNeogul(client)) {
+			if (raw == null || raw.isEmpty() || !isEnabled() || client == null || client.player == null || !NeogulData.isAdmin(client) || !NeogulData.onNeogul(client)) {
 				return;
 			}
-			String line = plain(message.getString()).replace("\r", "").trim();
+			String line = plain(raw).replace("\r", "").trim();
 			Matcher m = LINE.matcher(line);
 			if (!m.find()) {
 				return;
