@@ -53,19 +53,7 @@ public final class RiderCosmetics {
 			if (root instanceof Player p) {
 				return p;
 			}
-			// 49-838차(사용자 /치장진단: "item_display 거리 0.0 남한테 탐 [그대로 그림] ×2" - 날개가 플레이어가 아닌 다른 엔티티에 타 있어 주인을 못 찾음):
-			// 플레이어가 아닌 것에 타 있는 디스플레이가 내 몸 한가운데(가로 0.15칸 안, 발 아래 0.1 ~ 머리 위 0.5)에 겹쳐 있으면 그 플레이어의 치장으로 본다.
-			if (e instanceof Display) {
-				for (Player p : e.level().players()) {
-					if (p.isSpectator()) {
-						continue;
-					}
-					double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ(), dy = e.getY() - p.getY();
-					if (dx * dx + dz * dz < 0.16 && dy > -0.6 && dy < p.getBbHeight() + 1.0) {
-						return p;
-					}
-				}
-			}
+			// 49-848차(사용자: "그냥 예전처럼 하자"): 플레이어가 아닌 것(보트 등)에 탄 치장을 자리로 짐작해 숨기던 규칙(49-838/847차)은 뺐다 - 보트 치장이 1인칭에서 사라졌다.
 			return null;
 		}
 		// 49-754차(사용자: "양배추가 아직도 가까이 가면 안 보임"): 서버 가구/작물(Nexo 가구 = 제자리 표시 엔티티)에 다가서면

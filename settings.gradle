@@ -136,6 +136,7 @@ def supportedVersions = [
 	"26.1.2",
 	"26.2",
 	"26.3", // 49-215차: GLFW → SDL(입력/창), 렌더 클래스 com.mojang.renderpearl - 26.x 트리 공유
+	"26.4", // 49-218차(12-08 정식): 26.3과 같은 26.x 트리 공유
 ]
 
 supportedVersions.each { v ->

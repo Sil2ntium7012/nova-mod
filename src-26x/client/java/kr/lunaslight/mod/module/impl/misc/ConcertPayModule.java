@@ -43,11 +43,11 @@ public class ConcertPayModule extends Module {
 	private final StringSetting key = register(new StringSetting(
 			"key", "모드 키", "비워 두면 바탕화면 Luna Concert 폴더의 server-config.json에서 읽습니다. 남에게 배포하는 모드에는 넣지 마십시오.", ""));
 	private final BooleanSetting say = register(new BooleanSetting(
-			"say", "결과 알림", "승인, 부족, 먼저 송금 같은 결과를 채팅창에 알려 줍니다.", true));
+			"say", "결과 알림", "승인, 부족, 먼저 송금 같은 결과를 채팅창에 알려 줍니다(꺼 두면 오류만 알립니다).", false));
 
 	/** 맨 앞 "[시각] 닉네임님이 N원을 송금했습니다. (받은 금액: M원". 앞에 다른 글이 붙으면(채팅 줄 등) 안 맞는다. */
 	private static final Pattern LINE = Pattern.compile(
-			"^[^\\p{L}\\p{N}:]*(?:\\[\\d{1,2}:\\d{2}\\]\\s*)?([A-Za-z0-9_]{3,16})님이 ([\\d,]{1,15})원을 송금했습니다\\.\\s*\\(받은 금액: ([\\d,]{1,15})원");
+			"^[^\\p{L}\\p{N}:]*(?:\\[\\d{1,2}:\\d{2}\\]\\s*)?([A-Za-z0-9_]{3,16})님이\\s*([\\d,]{1,15})원을\\s*송금했습니다\\.?\\s*\\(받은 금액\\s*[:：]\\s*([\\d,]{1,15})원");
 
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
 
@@ -55,9 +55,16 @@ public class ConcertPayModule extends Module {
 		super("concert_pay", "콘서트 입금 승인", ModuleCategory.SERVER, "송금 알림 줄을 읽어 Luna Concert 신청을 자동 승인(관리자 전용)");
 		serverGroup("너굴마을");
 		newFeature("49-841");
+		alwaysOn();   // 49-844차: 로그에 enabled=false로 나옴 - 꺼진 채라 송금 줄을 무시했다. 관리자 전용이라 항상 켠다.
 		// 49-842차(사용자: "안되는데?" - 송금 줄이 와도 반응 없음): GAME 이벤트는 이 서버의 송금 줄에 안 불렸다.
 		// 다른 모듈(지출 기록 등)처럼 채팅창에 실제로 들어간 줄을 읽는다. 플레이어 채팅은 "이름: 말" 꼴이라 줄 맨 앞 고정 규칙에 안 걸린다.
 		ChatState.addLoggedListener(this::onLine);
+		// 49-843차(사용자: "그냥 송금 테스트를 만들던가"): /송금테스트 닉네임 금액 → 가짜 송금 줄을 같은 경로로 흘려 승인까지 시험한다(결과는 채팅에 보여 줌).
+		try {
+			LocalCommands.register("송금테스트", this::selfTest);
+		} catch (Throwable t) {
+			LunaCompat.warnOnce("concertPay:cmd", t);
+		}
 	}
 
 	@Override
@@ -70,6 +77,40 @@ public class ConcertPayModule extends Module {
 		return false;
 	}
 
+	/** 49-843차: 채팅에는 안 띄우고 바탕화면 Luna Concert\\mod-debug.txt 에만 남긴다(왜 안 되는지 볼 수 있게). */
+	private static synchronized void dbg(String t) {
+		try {
+			Path f = Path.of(System.getProperty("user.home"), "Desktop", "Luna Concert", "mod-debug.txt");
+			if (Files.isDirectory(f.getParent())) {
+				Files.writeString(f, java.time.LocalTime.now().withNano(0) + " " + t + "\n", StandardCharsets.UTF_8,
+						java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
+	private volatile long forceSayUntil;
+
+	private void selfTest(String args) {
+		String[] a = args == null ? new String[0] : args.trim().split("\\s+");
+		if (a.length < 2 || !a[0].matches("[A-Za-z0-9_]{3,16}") || !a[1].matches("\\d{1,12}")) {
+			LocalCommands.say("§e사용법: /송금테스트 닉네임 금액   (예: /송금테스트 leehyun2 10000)");
+			return;
+		}
+		if (!NeogulData.isAdmin(client)) {
+			LocalCommands.say("§c관리자 계정(LNR_Sil2ntium)이 아니라서 쓸 수 없습니다. 지금 계정: " + (client != null && client.getUser() != null ? client.getUser().getName() : "?"));
+			return;
+		}
+		long sent = Long.parseLong(a[1]);
+		long got = sent - sent * 2 / 100;
+		forceSayUntil = System.currentTimeMillis() + 30000L;
+		LocalCommands.say("§7가짜 송금 줄로 시험합니다: " + a[0] + " " + won(sent));
+		// 진짜 송금 줄과 같은 모양: "[시각] (아이콘 글자) 닉네임님이 N원을 송금했습니다. (받은 금액:M원 [수수료2%])" - 받은 금액 앞에 띄어쓰기가 없고 아이콘 글자가 붙는다.
+		String hhmm = java.time.LocalTime.now(java.time.ZoneId.of("Asia/Seoul")).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+		onLine("[" + hhmm + "] \uA000\uA010\uA001\uA44B\uA444 " + a[0] + "님이 " + String.format(java.util.Locale.ROOT, "%,d", sent) + "원을 송금했습니다. (받은 금액:"
+				+ String.format(java.util.Locale.ROOT, "%,d", got) + "원 [수수료2%])", true);
+	}
+
 	private static String plain(String s) {
 		StringBuilder sb = new StringBuilder(s.length());
 		s.codePoints().filter(cp -> !((cp >= 0xE000 && cp <= 0xF8FF) || cp >= 0xF0000 || (cp >= 0xA000 && cp <= 0xA4CF)))
@@ -78,15 +119,35 @@ public class ConcertPayModule extends Module {
 	}
 
 	private void onLine(String raw) {
+		onLine(raw, false);
+	}
+
+	private void onLine(String raw, boolean test) {
 		try {
-			if (raw == null || raw.isEmpty() || !isEnabled() || client == null || client.player == null || !NeogulData.isAdmin(client) || !NeogulData.onNeogul(client)) {
+			if (raw == null || raw.isEmpty()) {
+				return;
+			}
+			boolean looks = raw.contains("송금했습니다") && raw.contains("받은 금액");
+			if (looks) {
+				dbg("줄 봄: " + raw.replace("\n", " ") + " | enabled=" + isEnabled() + " admin=" + NeogulData.isAdmin(client)
+						+ " name=" + (client != null && client.getUser() != null ? client.getUser().getName() : "?")
+						+ " neogul=" + NeogulData.onNeogul(client));
+			}
+			if (!isEnabled() || client == null || client.player == null || !NeogulData.isAdmin(client)) {
+				return;
+			}
+			if (!test && !NeogulData.onNeogul(client)) {
 				return;
 			}
 			String line = plain(raw).replace("\r", "").trim();
 			Matcher m = LINE.matcher(line);
 			if (!m.find()) {
+				if (looks) {
+					dbg("형식 불일치: " + line);
+				}
 				return;
 			}
+			dbg("읽음 → 서버로 보냄");
 			long sent = Long.parseLong(m.group(2).replace(",", ""));
 			long got = Long.parseLong(m.group(3).replace(",", ""));
 			if (sent <= 0 || got <= 0 || got > sent) {
@@ -120,6 +181,7 @@ public class ConcertPayModule extends Module {
 
 	private void post(String nick, long amount, String txid) {
 		String mk = modKey();
+		dbg("post 시작 nick=" + nick + " amount=" + amount + " keyLen=" + mk.length());
 		if (mk.isEmpty()) {
 			tell("§c[콘서트] " + nick + "님 송금 " + won(amount) + " - 모드 키를 못 찾아 승인하지 못했습니다. 설정의 [모드 키]를 넣어 주십시오.");
 			return;
@@ -145,10 +207,12 @@ public class ConcertPayModule extends Module {
 				if (r.statusCode() / 100 != 2) {
 					throw new java.io.IOException("HTTP " + r.statusCode());
 				}
+				dbg("응답 " + r.statusCode() + " " + r.body());
 				result(nick, amount, JsonParser.parseString(r.body()).getAsJsonObject());
 				return;
 			} catch (Exception e) {
 				last = e;
+				dbg("post 실패: " + e);
 				try {
 					Thread.sleep(2000L);
 				} catch (InterruptedException ie) {
@@ -181,7 +245,7 @@ public class ConcertPayModule extends Module {
 	}
 
 	private void tell(String text) {
-		if (!say.get() && !text.startsWith("§c")) {
+		if (!say.get() && !text.startsWith("§c") && System.currentTimeMillis() > forceSayUntil) {
 			return;   // 오류는 알림을 꺼도 알린다
 		}
 		try {

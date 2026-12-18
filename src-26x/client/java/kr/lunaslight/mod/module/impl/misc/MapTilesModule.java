@@ -97,10 +97,25 @@ public class MapTilesModule extends Module {
 			return;
 		}
 		String t = raw.replace(" ", "");
-		if (t.contains("그림판을접었습니다") || t.contains("그림판을닫았습니다")) {
+		if (!t.contains("그림")) {
+			return;
+		}
+		boolean before = boardOpen;
+		// 49-846차(사용자: "그림기능에 갑자기 아무것도 안 뜬다"): 열림 문구가 달라져도 되게 넓혔다. "그림판" 줄에 접/닫/멀어져가 있으면 닫힘, 없으면 열림.
+		if (t.contains("그림판") && (t.contains("접었") || t.contains("닫았") || t.contains("닫혔") || t.contains("접혔") || t.contains("멀어져"))) {
 			boardOpen = false;
-		} else if (t.contains("왼쪽은도구,오른쪽은색입니다") || t.contains("/그림닫기또는왼쪽도구") || t.contains("그림판을열었습니다")) {
+		} else if (t.contains("왼쪽은도구") || t.contains("/그림닫기") || t.contains("그림판을열") || t.contains("그림판이열") || t.contains("그림판을펼")
+				|| t.contains("그림판을폈") || t.contains("그림판을꺼") || t.contains("그림판이펼") || t.contains("그림판을사용")) {
 			boardOpen = true;
+		}
+		// 안 될 때 원인을 볼 수 있게 "그림" 줄을 바탕화면 Nova-Mod\\map-debug.txt 에만 남긴다(채팅에는 안 띄움).
+		try {
+			java.nio.file.Path f = java.nio.file.Path.of(System.getProperty("user.home"), "Desktop", "Nova-Mod", "map-debug.txt");
+			if (java.nio.file.Files.isDirectory(f.getParent())) {
+				java.nio.file.Files.writeString(f, java.time.LocalTime.now().withNano(0) + " [" + before + "→" + boardOpen + "] " + raw.replace("\n", " ") + "\n",
+						java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+			}
+		} catch (Throwable ignored) {
 		}
 	}
 

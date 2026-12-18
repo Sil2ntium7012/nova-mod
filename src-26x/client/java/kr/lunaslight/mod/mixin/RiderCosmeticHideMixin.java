@@ -15,6 +15,11 @@ public abstract class RiderCosmeticHideMixin {
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true, require = 0)
 	private void lunaslight$hideOwnCosmetic(Entity entity, Frustum frustum, double x, double y, double z,
 			CallbackInfoReturnable<Boolean> cir) {
+		if (entity instanceof net.minecraft.world.entity.Display.TextDisplay
+				&& kr.lunaslight.mod.module.impl.render.NametagVisibilityModule.hideAllText()) {
+			cir.setReturnValue(false);
+			return;
+		}
 		if (RiderCosmetics.hideInFirstPerson(entity)) {
 			cir.setReturnValue(false);
 		}

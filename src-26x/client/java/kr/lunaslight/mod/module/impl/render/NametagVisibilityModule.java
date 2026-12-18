@@ -56,6 +56,9 @@ public class NametagVisibilityModule extends Module {
 		}
 	}
 
+	private final BooleanSetting hideAll = register(new BooleanSetting(
+			"hide_all", "모든 이름표·글자 숨기기", "몹·플레이어 이름표와 서버가 띄운 큰 글자(글자 디스플레이)를 전부 안 보이게 합니다. 켜면 아래 몹/플레이어 설정보다 우선합니다.", false));
+
 	private final EnumSetting<Mode> mobs = register(new EnumSetting<>(
 			"mobs", "몹", "몹 이름표 표시 방식입니다.", Mode.ALWAYS, Mode.class));
 
@@ -104,8 +107,16 @@ public class NametagVisibilityModule extends Module {
 	}
 
 	private void sync() {
-		mobModeStatic = mobs.get();
-		playerModeStatic = players.get();
+		hideAllStatic = hideAll.get();
+		mobModeStatic = hideAllStatic ? Mode.HIDDEN : mobs.get();
+		playerModeStatic = hideAllStatic ? Mode.HIDDEN : players.get();
+	}
+
+	private static volatile boolean hideAllStatic;
+
+	/** 49-845차(사용자: "이름표나 텍스트 전부 안 보이게"): 서버 글자 디스플레이(TextDisplay)까지 숨길지. 믹스인용. */
+	public static boolean hideAllText() {
+		return enabledStatic && hideAllStatic;
 	}
 
 	/** 믹스인용: 몹(MobEntityRenderer) 이름표 모드. */
