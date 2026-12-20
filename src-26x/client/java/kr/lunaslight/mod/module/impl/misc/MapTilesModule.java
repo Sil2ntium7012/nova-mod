@@ -92,6 +92,20 @@ public class MapTilesModule extends Module {
 		th.start();
 	}
 
+	private long lastDbg;
+
+	private void dbgState() {
+		try {
+			java.nio.file.Path f = java.nio.file.Path.of(System.getProperty("user.home"), "Desktop", "Nova-Mod", "map-debug.txt");
+			if (java.nio.file.Files.isDirectory(f.getParent())) {
+				java.nio.file.Files.writeString(f, java.time.LocalTime.now().withNano(0) + " 상태 shown=" + shown() + " boardOpen=" + boardOpen + " always=" + always.get()
+						+ " ready=" + MapTiles.ready() + " error=" + MapTiles.error() + " path=" + path.get() + "\n",
+						java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
 	private void onChat(String raw) {
 		if (raw == null) {
 			return;
@@ -198,6 +212,11 @@ public class MapTilesModule extends Module {
 		int sw = client.getWindow().getGuiScaledWidth(), sh = client.getWindow().getGuiScaledHeight();
 		MapTiles.ensure(path.get());
 		MapTiles.targetH = Math.round(size.get() * (float) client.getWindow().getGuiScale());
+		long nowMs = System.currentTimeMillis();
+		if (nowMs - lastDbg > 5000) {   // 안 뜰 때 원인을 보려고 5초마다 상태를 Nova-Mod\\map-debug.txt 에만 남긴다
+			lastDbg = nowMs;
+			dbgState();
+		}
 		if (!shown()) {
 			return;
 		}

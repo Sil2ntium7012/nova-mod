@@ -428,6 +428,13 @@ public final class LunaCompat {
 	// ==================== 49-21차: Identifier / 아이템 id → 아이템 ====================
 	/** Identifier.of(ns, path)(1.21+) 또는 new Identifier(ns, path)(구버전). 실패 시 null. */
 	public static Identifier identifier(String namespace, String path) {
+		// 49-849차(latest.log: NoSuchMethodException Identifier.<init>(String,String) - 26.1.2에는 of()도 생성자도 없고 fromNamespaceAndPath()뿐):
+		// 이 때문에 그림(MapTiles) 텍스처를 못 만들어 아무것도 안 떴다. 26.x 이름을 먼저 시도한다.
+		try {
+			Method fn = Identifier.class.getMethod("fromNamespaceAndPath", String.class, String.class);
+			return (Identifier) fn.invoke(null, namespace, path);
+		} catch (Throwable ignored) {
+		}
 		try {
 			Method of = getMethodCompat(Identifier.class, "of", String.class, String.class);
 			return (Identifier) of.invoke(null, namespace, path);
@@ -1936,6 +1943,24 @@ public final class LunaCompat {
 		if (!title && !pause) {
 			return;
 		}
+		if (title && screen == vanillaTitleOk) {
+			// 기본 화면에서 노바 메인 화면으로 돌아오는 버튼(오른쪽 아래)
+			try {
+				net.minecraft.client.gui.screens.Screen sc = (net.minecraft.client.gui.screens.Screen) screen;
+				addVanillaButton(screen, sc.width - 124, sc.height - 28, 120, 20, "Nova 화면으로", () -> {
+					try {
+						vanillaTitleOk = null;
+						Class<?> ours = Class.forName("kr.lunaslight.mod.gui.LunaTitleScreen");
+						setScreen(ours.getConstructor(net.minecraft.client.gui.screens.Screen.class).newInstance(screen));
+					} catch (Throwable t) {
+						warnOnce("backToNovaTitle", t);
+					}
+				});
+			} catch (Throwable t) {
+				warnOnce("vanillaTitleBack", t);
+			}
+			return;
+		}
 		boolean want = vanillaMenus() || (pause && screen == vanillaPauseOk)
 				|| !classExists(title ? "kr.lunaslight.mod.gui.LunaTitleScreen" : "kr.lunaslight.mod.gui.LunaPauseScreen");
 		if (!want) {
@@ -1995,6 +2020,11 @@ public final class LunaCompat {
 			w = 200;
 			x = widgetInt(lowest, "getX", "x");
 		}
+		if (pause && screen instanceof net.minecraft.client.gui.screens.Screen sc) {
+			// 49-852차(사용자: "마크 기본창일 때 겹치면 치워줘" - 리플레이 모드 녹화 줄과 겹침): 일시정지는 가운데 버튼 줄 밑이 아니라 오른쪽 아래 구석.
+			addVanillaButton(screen, sc.width - 124, sc.height - 28, 120, 20, label, open);
+			return;
+		}
 		addVanillaButton(screen, x, lowY + h + 4, w, h, label, open);
 	}
 
@@ -2014,6 +2044,9 @@ public final class LunaCompat {
 			}
 			if (titleScreenClass != screen.getClass()) {
 				return;
+			}
+			if (screen == vanillaTitleOk) {
+				return;   // 사용자가 일부러 연 마크 기본 화면
 			}
 			if (lunaTitleCtor == null) {
 				Class<?> ours = Class.forName("kr.lunaslight.mod.gui.LunaTitleScreen");
@@ -2984,6 +3017,8 @@ public final class LunaCompat {
 	private static boolean pauseSwapBroken;
 	/** 49-624차: [마크 기본 메뉴]로 연 바닐라 일시정지 화면 - 이 화면은 노바 화면으로 안 바꾼다. */
 	public static volatile Object vanillaPauseOk;
+	/** 49-850차(사용자: "마크 기본화면 볼 수 있는 키 - 오른쪽 아래 메인화면에서"): 메인 화면의 [마크 기본 화면] 버튼으로 연 바닐라 타이틀 - 노바 화면으로 안 바꾼다. */
+	public static volatile Object vanillaTitleOk;
 	private static Class<?> gameMenuScreenClass;
 	private static java.lang.reflect.Constructor<?> lunaPauseCtor;
 

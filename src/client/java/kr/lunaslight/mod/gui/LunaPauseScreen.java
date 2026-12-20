@@ -103,6 +103,13 @@ public class LunaPauseScreen extends LunaScreenBase {
 		// 49-67차(4-20): 찍은 스크린샷을 게임 안에서 바로 넘겨 본다(알트탭 없이)
 		topEntries.add(new IconEntry(LunaIcons.IMAGE, "스크린샷",
 			() -> kr.lunaslight.mod.util.LunaCompat.setScreen(new LunaScreenshotScreen(this))));
+		// 49-851차(사용자: "노바클도 마크 기본창 켜기좀"): 바닐라 일시정지 화면을 그대로 연다(ESC로 닫으면 게임으로)
+		if (vanillaMenu != null) {
+			topEntries.add(new IconEntry(LunaIcons.LAYOUT, "마크 기본 메뉴", () -> {
+				LunaCompat.vanillaPauseOk = vanillaMenu;
+				kr.lunaslight.mod.util.LunaCompat.setScreen(vanillaMenu);
+			}));
+		}
 		if (LunaCompat.isSinglePlayer(this.client)) {
 			topEntries.add(new IconEntry(LunaIcons.WIFI, "랜 서버 열기", () -> LunaCompat.openVanillaScreenByName(
 				"net.minecraft.client.gui.screen.OpenToLanScreen", this)));

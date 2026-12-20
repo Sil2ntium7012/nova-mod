@@ -185,6 +185,7 @@ public class LunaTitleScreen extends LunaScreenBase {
 		// - 이제 둘을 나눠서 클라이언트 버전을 앞에 둔다(묻는 건 대개 이쪽이다).
 		LunaDraw.setAlpha(1f);
 		renderQuitButton(ctx, mouseX, mouseY);
+		renderVanillaTitleButton(ctx, mouseX, mouseY);
 		String ver = "Nova Client " + LunaVersion.client() + "   |   Minecraft " + LunaVersion.current();
 		LunaDraw.textCentered(ctx, font, ver, cx, height - 13, 0x80FFFFFF);
 	}
@@ -312,6 +313,19 @@ public class LunaTitleScreen extends LunaScreenBase {
 			mouseX, mouseY, "tb:quit", false);
 	}
 
+	/** 49-850차: 오른쪽 아래 [마크 기본 화면] - 바닐라 타이틀을 그대로 본다(거기서 [Nova 화면으로]로 돌아옴). */
+	private int vanillaBtnX() {
+		return width - chipX() - quitSize();
+	}
+
+	private void renderVanillaTitleButton(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
+		if (vanillaTitle == null) {
+			return;
+		}
+		drawIconButton(ctx, vanillaBtnX(), height - chipY() - quitSize(), LunaIcons.LAYOUT, "마크 기본 화면",
+			mouseX, mouseY, "tb:vanilla", false);
+	}
+
 	/** 정사각형 아이콘 버튼 하나(마우스를 올리면 이름이 옆에 뜬다). */
 	private void drawIconButton(GuiGraphicsExtractor ctx, int x, int y, String icon, String tip,
 			int mouseX, int mouseY, String animKey, boolean accent) {
@@ -357,6 +371,11 @@ public class LunaTitleScreen extends LunaScreenBase {
 		}
 		if (LunaDraw.in(mouseX, mouseY, mcSettingsX(), chipY(), topIcon(), topIcon())) {
 			openVanillaOptions();
+			return true;
+		}
+		if (vanillaTitle != null && LunaDraw.in(mouseX, mouseY, vanillaBtnX(), height - chipY() - quitSize(), quitSize(), quitSize())) {
+			LunaCompat.vanillaTitleOk = vanillaTitle;
+			LunaCompat.setScreen(vanillaTitle);
 			return true;
 		}
 		if (LunaDraw.in(mouseX, mouseY, quitX(), height - chipY() - quitSize(), quitSize(), quitSize())) {
