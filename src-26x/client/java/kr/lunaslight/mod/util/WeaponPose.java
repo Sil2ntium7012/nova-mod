@@ -230,13 +230,14 @@ public final class WeaponPose {
 	}
 
 	/**
-	 * 활: 늘 앞을 향해 든다. 왼팔은 활을 앞으로 곧게 뻗고(머리 위아래 각도를 따라 같이 들린다), 오른팔은 시위를 당긴 채 얼굴 쪽에 둔다.
-	 * 좌클릭하면 시위를 놓듯 오른팔이 앞으로 툭 풀렸다가 다시 당겨진다.
+	 * 활: 늘 앞을 향해 든다. 활은 오른손(주 손)에 들리므로 <b>오른팔이 활을 앞으로 곧게 뻗고</b>(바닐라 활 자세와 같은 방향이라 활이 정면을 본다),
+	 * <b>왼팔이 시위를 당겨</b> 가슴 앞으로 가로질러 온다. 위아래를 보면 두 팔이 같이 들린다.
+	 * 좌클릭하면 시위를 놓듯 왼팔이 앞으로 툭 풀렸다가 다시 당겨진다.
 	 */
 	private static void bow(Object right, Object left, float t, boolean swing, float k, float headX, float headY) {
 		float release = swing ? (float) Math.sin(t * Math.PI) : 0f;   // 0(당김) → 1(놓음) → 0
 		float aimX = -1.5708f + headX;
-		set(left, aimX, 0.45f + headY, 0f, k);
-		set(right, aimX + 0.05f * release, -0.95f + 0.8f * release + headY, 0.05f, k);
+		set(right, aimX, -0.1f + headY, 0f, k);
+		set(left, aimX + 0.05f * release, headY + 1.0f - 0.6f * release, 0f, k);
 	}
 }

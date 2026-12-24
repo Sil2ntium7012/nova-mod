@@ -83,31 +83,11 @@ public final class ShoulderCam {
 			double pit = Math.toRadians(cam.xRot());
 			Vec3 fwd = new Vec3(-Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
 			Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-			// 이미 벽 때문에 가까워졌으면 더 당기지 않는다(플레이어 얼굴 속으로 안 들어가게 0.8 이상 남긴다).
-			double dist = pos.distanceTo(eye);
-			double want = pull;
-			Vec3 np = null;
-			// 뒤로 더 멀리/앞으로 당긴 자리가 블록 속이면 거리를 줄여 가며 맞춘다.
-			for (double sc : new double[]{1.0, 0.7, 0.4, 0.0}) {
-				double pl = want * sc;
-				if (pl > 0) {
-					pl = Math.max(0, Math.min(pl, dist - 0.8));
-				}
-				Vec3 base = pos.add(fwd.scale(pl)).add(0, lift, 0);
-				double s = side;
-				Vec3 c = base.add(right.scale(s));
-				for (int i = 0; i < 5 && inSolid(mc, c); i++) {
-					s *= 0.6;
-					c = base.add(right.scale(s));
-				}
-				if (!inSolid(mc, c)) {
-					np = c;
-					break;
-				}
-			}
-			if (np == null) {
-				return;
-			}
+			// 기본 3인칭은 눈에서 뒤로 4m. 거기서 당기거나(+) 멀리(-)한 자리를 직접 잡고, 벽은 아래에서 우리가 직접 막는다.
+			double back = Math.max(0.8, 4.0 - pull);
+			Vec3 want = eye.subtract(fwd.scale(back)).add(0, lift, 0).add(right.scale(side));
+			// 눈에서 카메라 자리까지 선을 쏴서, 블록에 닿으면 그 앞에서 멈춘다(벽에 붙었을 때 벽·천장 속으로 들어가지 않게).
+			Vec3 np = clipToBlocks(mc, eye, want);
 			if (setPos != null) {
 				setPos.invoke(cam, np);
 			} else if (posField != null) {
@@ -116,6 +96,74 @@ public final class ShoulderCam {
 			converge(cam, np, eye, fwdLook(cam));
 		} catch (Throwable ignored) {
 		}
+	}
+
+	private static java.lang.reflect.Constructor<?> clipCtor;
+	private static boolean clipResolved;
+	private static boolean clipEntityArg;
+	private static Object blockVisual, fluidNone;
+
+	/** from → to 선이 블록에 닿으면 닿기 0.3 앞 점, 아니면 to. 실패하면 to 그대로(원래 점 검사로 대신한다). */
+	private static Vec3 clipToBlocks(Minecraft mc, Vec3 from, Vec3 to) {
+		try {
+			if (!clipResolved) {
+				clipResolved = true;
+				Class<?> cc = Class.forName("net.minecraft.world.level.ClipContext");
+				for (Class<?> inner : cc.getDeclaredClasses()) {
+					if (inner.isEnum()) {
+						for (Object k : inner.getEnumConstants()) {
+							String n = k.toString();
+							if (inner.getSimpleName().equals("Block") && n.equals("VISUAL")) {
+								blockVisual = k;
+							} else if (inner.getSimpleName().equals("Fluid") && n.equals("NONE")) {
+								fluidNone = k;
+							}
+						}
+					}
+				}
+				for (java.lang.reflect.Constructor<?> c : cc.getConstructors()) {
+					if (c.getParameterCount() == 5) {
+						Class<?> last = c.getParameterTypes()[4];
+						if (last.isAssignableFrom(net.minecraft.world.entity.Entity.class)) {
+							clipEntityArg = true;
+							clipCtor = c;
+							break;
+						}
+						clipCtor = c;
+					}
+				}
+			}
+			if (clipCtor == null || blockVisual == null || fluidNone == null) {
+				return fallbackSolid(mc, to);
+			}
+			Object last;
+			if (clipEntityArg) {
+				last = mc.player;
+			} else {
+				Class<?> ctx = Class.forName("net.minecraft.world.phys.shapes.CollisionContext");
+				last = ctx.getMethod("of", net.minecraft.world.entity.Entity.class).invoke(null, mc.player);
+			}
+			Object context = clipCtor.newInstance(from, to, blockVisual, fluidNone, last);
+			net.minecraft.world.phys.BlockHitResult hit = (net.minecraft.world.phys.BlockHitResult) mc.level.getClass()
+					.getMethod("clip", Class.forName("net.minecraft.world.level.ClipContext")).invoke(mc.level, context);
+			if (hit == null || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+				return to;
+			}
+			Vec3 dir = to.subtract(from);
+			double full = dir.length();
+			double hitDist = hit.getLocation().distanceTo(from);
+			double use = Math.max(0.0, hitDist - 0.35);
+			if (full < 1e-6 || use >= full) {
+				return to;
+			}
+			return from.add(dir.scale(use / full));
+		} catch (Throwable t) {
+			return fallbackSolid(mc, to);
+		}
+	}
+
+	private static Vec3 fallbackSolid(Minecraft mc, Vec3 to) {
+		return inSolid(mc, to) ? mc.player.getEyePosition() : to;
 	}
 
 	private static boolean inSolid(Minecraft mc, Vec3 p) {

@@ -34,9 +34,9 @@ public class ShoulderCamModule extends Module {
 	private final EnumSetting<Side> side = register(new EnumSetting<>(
 			"side", "어깨", "카메라가 놓이는 쪽입니다.", Side.RIGHT, Side.class));
 	private final IntSetting offset = register(new IntSetting(
-			"offset", "옆으로 옮기기", "카메라를 어깨 쪽으로 옮기는 거리입니다.", 75, 0, 150, 5).unit("cm"));
+			"offset", "옆으로 옮기기", "카메라를 어깨 쪽으로 옮기는 거리입니다.", 65, 0, 150, 5).unit("cm"));
 	private final IntSetting pullIn = register(new IntSetting(
-			"pull_in", "가까이", "플레이어 쪽으로 카메라를 당기는 거리입니다(기본 3인칭은 4m). 음수면 더 멀어집니다.", -150, -300, 300, 10).unit("cm"));
+			"pull_in", "가까이", "플레이어 쪽으로 카메라를 당기는 거리입니다(기본 3인칭은 4m). 음수면 더 멀어집니다.", -50, -300, 300, 10).unit("cm"));
 	private final IntSetting height = register(new IntSetting(
 			"height", "높이", "카메라를 위로 올리는 높이입니다.", 50, -50, 150, 5).unit("cm"));
 	private final IntSetting aimDistance = register(new IntSetting(
