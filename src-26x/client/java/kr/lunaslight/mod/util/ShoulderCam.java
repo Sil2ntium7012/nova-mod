@@ -15,12 +15,17 @@ public final class ShoulderCam {
 	private static volatile double side;   // 오른쪽이 +, 블록 단위
 	private static volatile double pull;   // 플레이어 쪽으로 당기는 거리
 	private static volatile double lift;   // 위로 올리는 높이
+	private static volatile double aimDist = 30;   // 카메라가 모이는 조준 거리(블록)
 
 	private static java.lang.reflect.Method setPos;
 	private static java.lang.reflect.Field posField;
 	private static boolean resolved;
 
 	private ShoulderCam() {
+	}
+
+	public static void setAimDistance(double blocks) {
+		aimDist = blocks;
 	}
 
 	public static void set(boolean enabled, double sideBlocks, double pullBlocks, double liftBlocks) {
@@ -80,16 +85,27 @@ public final class ShoulderCam {
 			Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
 			// 이미 벽 때문에 가까워졌으면 더 당기지 않는다(플레이어 얼굴 속으로 안 들어가게 0.8 이상 남긴다).
 			double dist = pos.distanceTo(eye);
-			double pl = pull < 0 ? pull : Math.max(0, Math.min(pull, dist - 0.8));
-			Vec3 base = pos.add(fwd.scale(pl)).add(0, lift, 0);
-			// 벽에 붙으면 옆으로 덜 옮긴다(블록 속에 카메라가 들어가지 않게 5단계로 줄여 본다).
-			double s = side;
-			Vec3 np = base.add(right.scale(s));
-			for (int i = 0; i < 5 && inSolid(mc, np); i++) {
-				s *= 0.6;
-				np = base.add(right.scale(s));
+			double want = pull;
+			Vec3 np = null;
+			// 뒤로 더 멀리/앞으로 당긴 자리가 블록 속이면 거리를 줄여 가며 맞춘다.
+			for (double sc : new double[]{1.0, 0.7, 0.4, 0.0}) {
+				double pl = want * sc;
+				if (pl > 0) {
+					pl = Math.max(0, Math.min(pl, dist - 0.8));
+				}
+				Vec3 base = pos.add(fwd.scale(pl)).add(0, lift, 0);
+				double s = side;
+				Vec3 c = base.add(right.scale(s));
+				for (int i = 0; i < 5 && inSolid(mc, c); i++) {
+					s *= 0.6;
+					c = base.add(right.scale(s));
+				}
+				if (!inSolid(mc, c)) {
+					np = c;
+					break;
+				}
 			}
-			if (inSolid(mc, np)) {
+			if (np == null) {
 				return;
 			}
 			if (setPos != null) {
@@ -97,6 +113,7 @@ public final class ShoulderCam {
 			} else if (posField != null) {
 				posField.set(cam, np);
 			}
+			converge(cam, np, eye, fwdLook(cam));
 		} catch (Throwable ignored) {
 		}
 	}
@@ -107,6 +124,48 @@ public final class ShoulderCam {
 			return mc.level.getBlockState(bp).canOcclude();
 		} catch (Throwable t) {
 			return false;
+		}
+	}
+
+	private static Vec3 fwdLook(Camera cam) {
+		double yaw = Math.toRadians(cam.yRot());
+		double pit = Math.toRadians(cam.xRot());
+		return new Vec3(-Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
+	}
+
+	private static java.lang.reflect.Method setRot;
+	private static boolean rotResolved;
+
+	/**
+	 * 카메라가 옆으로 옮겨져서 화면 가운데가 실제로 쏘는 선(눈에서 앞으로)과 어긋난다.
+	 * 눈에서 aimDist만큼 앞의 점을 카메라가 똑바로 보게 살짝 돌려서, 조준점 자리로 화살·공격이 가게 맞춘다.
+	 */
+	private static void converge(Camera cam, Vec3 camPos, Vec3 eye, Vec3 look) {
+		try {
+			if (!rotResolved) {
+				rotResolved = true;
+				for (java.lang.reflect.Method m : Camera.class.getDeclaredMethods()) {
+					if (m.getName().equals("setRotation") && m.getParameterCount() == 2
+							&& m.getParameterTypes()[0] == float.class && m.getParameterTypes()[1] == float.class) {
+						m.setAccessible(true);
+						setRot = m;
+						break;
+					}
+				}
+			}
+			if (setRot == null) {
+				return;
+			}
+			Vec3 target = eye.add(look.scale(aimDist));
+			Vec3 d = target.subtract(camPos);
+			double len = d.length();
+			if (len < 1.0) {
+				return;
+			}
+			float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+			float pitch = (float) Math.toDegrees(-Math.asin(Math.max(-1, Math.min(1, d.y / len))));
+			setRot.invoke(cam, yaw, pitch);
+		} catch (Throwable ignored) {
 		}
 	}
 }

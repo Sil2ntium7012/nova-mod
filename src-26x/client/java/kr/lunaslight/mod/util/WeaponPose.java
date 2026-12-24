@@ -25,7 +25,7 @@ public final class WeaponPose {
 	private static ItemStack lastStack;
 	private static Job lastJob = Job.NONE;
 
-	private static java.lang.reflect.Field fRight, fLeft, fBody;
+	private static java.lang.reflect.Field fRight, fLeft, fBody, fHead;
 	private static boolean armsResolved;
 	private static java.lang.reflect.Field fAttack, fId;
 	private static boolean stateResolved;
@@ -95,6 +95,10 @@ public final class WeaponPose {
 							f.setAccessible(true);
 							fBody = f;
 						}
+						case "head" -> {
+							f.setAccessible(true);
+							fHead = f;
+						}
 						default -> {
 						}
 					}
@@ -160,7 +164,19 @@ public final class WeaponPose {
 			switch (job) {
 				case SWORD -> sword(right, left, t, swing, k);
 				case STAFF -> staff(right, left, t, swing, k);
-				case BOW -> bow(right, left, t, swing, k);
+				case BOW -> {
+					float hx = 0f;
+					float hy = 0f;
+					try {
+						Object head = fHead == null ? null : fHead.get(model);
+						if (head != null) {
+							hx = head.getClass().getField("xRot").getFloat(head);
+							hy = head.getClass().getField("yRot").getFloat(head);
+						}
+					} catch (Throwable ignored) {
+					}
+					bow(right, left, t, swing, k, hx, hy);
+				}
 				default -> {
 				}
 			}
@@ -213,15 +229,14 @@ public final class WeaponPose {
 		set(left, -0.6f * s, 0.5f * s, -0.3f * s, k);
 	}
 
-	/** 활: 왼팔로 활을 앞으로 뻗고, 오른팔은 시위를 당겼다 놓는다. */
-	private static void bow(Object right, Object left, float t, boolean swing, float k) {
-		if (!swing) {
-			set(left, -1.35f, 0.25f, 0f, k);
-			set(right, -0.35f, -0.3f, 0.1f, k);
-			return;
-		}
-		float pull = (float) Math.sin(t * Math.PI);
-		set(left, -1.5f, 0.2f, 0f, k);
-		set(right, -1.45f + 0.25f * pull, -0.9f - 0.2f * pull, 0.15f, k);
+	/**
+	 * 활: 늘 앞을 향해 든다. 왼팔은 활을 앞으로 곧게 뻗고(머리 위아래 각도를 따라 같이 들린다), 오른팔은 시위를 당긴 채 얼굴 쪽에 둔다.
+	 * 좌클릭하면 시위를 놓듯 오른팔이 앞으로 툭 풀렸다가 다시 당겨진다.
+	 */
+	private static void bow(Object right, Object left, float t, boolean swing, float k, float headX, float headY) {
+		float release = swing ? (float) Math.sin(t * Math.PI) : 0f;   // 0(당김) → 1(놓음) → 0
+		float aimX = -1.5708f + headX;
+		set(left, aimX, 0.45f + headY, 0f, k);
+		set(right, aimX + 0.05f * release, -0.95f + 0.8f * release + headY, 0.05f, k);
 	}
 }
