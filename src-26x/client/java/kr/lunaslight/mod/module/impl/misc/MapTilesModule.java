@@ -119,7 +119,9 @@ public class MapTilesModule extends Module {
 		if (t.contains("그림판") && (t.contains("접었") || t.contains("닫았") || t.contains("닫혔") || t.contains("접혔") || t.contains("멀어져"))) {
 			boardOpen = false;
 		} else if (t.contains("왼쪽은도구") || t.contains("/그림닫기") || t.contains("그림판을열") || t.contains("그림판이열") || t.contains("그림판을펼")
-				|| t.contains("그림판을폈") || t.contains("그림판을꺼") || t.contains("그림판이펼") || t.contains("그림판을사용")) {
+				|| t.contains("그림판을폈") || t.contains("그림판을꺼") || t.contains("그림판이펼") || t.contains("그림판을사용")
+				|| t.contains("다시불러왔") || t.contains("불러왔습니다") || t.contains("이어서그립") || t.contains("그림판을펼") || t.contains("그림판이열")
+				|| t.contains("그림을열") || t.contains("그림을펼") || t.contains("그림을시작")) {
 			boardOpen = true;
 		}
 		// 안 될 때 원인을 볼 수 있게 "그림" 줄을 바탕화면 Nova-Mod\\map-debug.txt 에만 남긴다(채팅에는 안 띄움).

@@ -36,4 +36,11 @@ public abstract class CrosshairHide261Mixin {
 			}
 		});
 	}
+
+	/** 어깨 시점(3인칭)에서도 바닐라 크로스헤어를 그대로 그린다(바닐라는 1인칭에서만 그린다). */
+	@org.spongepowered.asm.mixin.injection.Redirect(method = "extractCrosshair(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"), require = 0)
+	private boolean lunaslight$crosshairInShoulderView(net.minecraft.client.CameraType type) {
+		return type.isFirstPerson() || kr.lunaslight.mod.util.ShoulderCam.active();
+	}
 }
