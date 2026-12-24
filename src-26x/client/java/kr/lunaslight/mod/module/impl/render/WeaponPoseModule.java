@@ -17,8 +17,10 @@ public class WeaponPoseModule extends Module {
 	private final BooleanSetting staff = register(new BooleanSetting("staff", "지팡이(마법사)", "지팡이는 위로 세워 들고 앞으로 내밀어 시전.", true));
 	private final IntSetting strength = register(new IntSetting("strength", "세기", "원래 동작과 섞는 정도입니다(100이면 완전히 새 동작).", 100, 20, 100, 10).unit("%"));
 
+	private final BooleanSetting shoulderOnly = register(new BooleanSetting("shoulder_only", "어깨 시점에서만", "켜면 어깨 시점일 때만, 끄면 F5 3인칭 어디서든 동작이 바뀝니다(1인칭은 내 몸이 안 보여서 해당 없음).", false));
+
 	public WeaponPoseModule() {
-		super("weapon_pose", "무기 손동작", ModuleCategory.VIEW, "어깨 시점에서 검·활·지팡이마다 다른 손동작");
+		super("weapon_pose", "무기 손동작", ModuleCategory.VIEW, "3인칭에서 검·활·지팡이마다 다른 손동작");
 		defaultEnabled(false);
 	}
 
@@ -30,6 +32,7 @@ public class WeaponPoseModule extends Module {
 	@Override
 	public void onTick() {
 		WeaponPose.on = true;
+		WeaponPose.shoulderOnly = shoulderOnly.get();
 		WeaponPose.swordOn = sword.get();
 		WeaponPose.bowOn = bow.get();
 		WeaponPose.staffOn = staff.get();

@@ -21,6 +21,8 @@ public final class WeaponPose {
 	public static volatile boolean bowOn = true;
 	public static volatile boolean staffOn = true;
 	public static volatile float strength = 1f;
+	/** true면 어깨 시점일 때만, false면 3인칭(뒤/앞) 어디서든 내 캐릭터에 적용한다. */
+	public static volatile boolean shoulderOnly;
 
 	private static ItemStack lastStack;
 	private static Job lastJob = Job.NONE;
@@ -35,7 +37,7 @@ public final class WeaponPose {
 	}
 
 	public static boolean wants() {
-		return on && ShoulderCam.active();
+		return on && (!shoulderOnly || ShoulderCam.active());
 	}
 
 	public static Job jobOf(ItemStack st) {
@@ -160,6 +162,7 @@ public final class WeaponPose {
 			}
 			float t = Math.max(0f, Math.min(1f, fAttack.getFloat(state)));
 			boolean swing = t > 0f;
+			trackCombo(t);
 			float k = strength;
 			switch (job) {
 				case SWORD -> sword(right, left, t, swing, k);
@@ -202,7 +205,28 @@ public final class WeaponPose {
 		return 1f - (1f - t) * (1f - t) * (1f - t);
 	}
 
-	/** 검: 어깨 높이로 비스듬히 치켜들고 있다가, 휘두르면 크게 위에서 아래로 베기. */
+	// ---- 평타 콤보: 휘두를 때마다 동작이 3가지로 돈다. 첫 타는 늘 0번, 잠깐(1.6초) 쉬면 다시 0번부터. ----
+	private static int variant;
+	private static float lastT;
+	private static long lastSwingNanos;
+	private static boolean swungOnce;
+
+	private static void trackCombo(float t) {
+		boolean newSwing = t > 0f && (lastT <= 0f || t < lastT - 0.2f);
+		if (newSwing) {
+			long now = System.nanoTime();
+			if (!swungOnce || now - lastSwingNanos > 1_600_000_000L) {
+				variant = 0;
+			} else {
+				variant = (variant + 1) % 3;
+			}
+			swungOnce = true;
+			lastSwingNanos = now;
+		}
+		lastT = t;
+	}
+
+	/** 검: 어깨 높이로 비스듬히 치켜들고 있다가, 휘두르면 0) 위에서 아래 대각선 베기 1) 옆으로 크게 쓸어 베기 2) 머리 위에서 내려찍기. */
 	private static void sword(Object right, Object left, float t, boolean swing, float k) {
 		if (!swing) {
 			set(right, -0.55f, -0.25f, 0.18f, k);
@@ -210,14 +234,26 @@ public final class WeaponPose {
 			return;
 		}
 		float e = ease(t);
-		float x = -2.5f + 2.9f * e;            // 머리 뒤에서 앞 아래로
-		float y = -0.55f + 0.9f * e;           // 오른쪽에서 왼쪽으로 가로지르기
-		float z = 0.6f * (1f - e);
-		set(right, x, y, z, k);
-		set(left, -0.4f - 0.4f * (float) Math.sin(t * Math.PI), 0.35f, -0.2f, k);
+		float s = (float) Math.sin(t * Math.PI);
+		switch (variant) {
+			case 1 -> {   // 옆으로 쓸어 베기: 오른쪽 바깥에서 왼쪽 앞으로 수평에 가깝게
+				set(right, -1.35f + 0.1f * s, -1.1f + 2.0f * e, 0.15f, k);
+				set(left, -0.5f, 0.5f - 0.5f * e, -0.3f, k);
+			}
+			case 2 -> {   // 내려찍기: 머리 위로 번쩍 들었다가 정면으로 내리꽂기
+				float down = t < 0.35f ? 0f : ease((t - 0.35f) / 0.65f);
+				float up = t < 0.35f ? ease(t / 0.35f) : 1f;
+				set(right, -0.6f - 2.0f * up + 3.0f * down, -0.1f, 0.1f * (1f - down), k);
+				set(left, -0.5f - 1.6f * up + 2.0f * down, 0.2f, -0.2f, k);
+			}
+			default -> {  // 대각선 베기
+				set(right, -2.5f + 2.9f * e, -0.55f + 0.9f * e, 0.6f * (1f - e), k);
+				set(left, -0.4f - 0.4f * s, 0.35f, -0.2f, k);
+			}
+		}
 	}
 
-	/** 지팡이: 위로 세워 들고 있다가, 휘두르면 앞으로 쭉 내밀어 시전. */
+	/** 지팡이: 위로 세워 들고 있다가, 휘두르면 0) 앞으로 쭉 내밀어 시전 1) 머리 위로 크게 휘두르기 2) 두 팔로 앞으로 밀어내기. */
 	private static void staff(Object right, Object left, float t, boolean swing, float k) {
 		if (!swing) {
 			set(right, -0.95f, -0.12f, 0.1f, k);
@@ -225,19 +261,53 @@ public final class WeaponPose {
 			return;
 		}
 		float s = (float) Math.sin(t * Math.PI);
-		set(right, -1.45f - 0.5f * s, -0.08f, 0.05f, k);
-		set(left, -0.6f * s, 0.5f * s, -0.3f * s, k);
+		float e = ease(t);
+		switch (variant) {
+			case 1 -> {   // 크게 휘두르기: 뒤로 젖혔다가 위에서 앞으로 크게 호를 그리며
+				set(right, -2.8f + 2.3f * e, -0.6f + 1.0f * e, 0.35f * (1f - e), k);
+				set(left, -0.3f - 0.5f * s, 0.4f, -0.3f, k);
+			}
+			case 2 -> {   // 두 팔 밀어내기: 양팔이 같이 앞으로 쭉
+				set(right, -1.45f - 0.2f * s, -0.25f * s, 0.05f, k);
+				set(left, -1.5f * s - 0.1f, 0.55f * s, -0.1f, k);
+			}
+			default -> {  // 한 손 내밀기
+				set(right, -1.45f - 0.5f * s, -0.08f, 0.05f, k);
+				set(left, -0.6f * s, 0.5f * s, -0.3f * s, k);
+			}
+		}
 	}
 
 	/**
-	 * 활: 늘 앞을 향해 든다. 활은 오른손(주 손)에 들리므로 <b>오른팔이 활을 앞으로 곧게 뻗고</b>(바닐라 활 자세와 같은 방향이라 활이 정면을 본다),
-	 * <b>왼팔이 시위를 당겨</b> 가슴 앞으로 가로질러 온다. 위아래를 보면 두 팔이 같이 들린다.
-	 * 좌클릭하면 시위를 놓듯 왼팔이 앞으로 툭 풀렸다가 다시 당겨진다.
+	 * 활: 평소에는 시위를 당기지 않고 그냥 활을 앞쪽에 편하게 들고 있는다(오른팔이 활을 살짝 앞으로, 왼팔은 느슨하게).
+	 * 좌클릭하면 그때만 활 든 오른팔이 정면으로 뻗고 왼팔이 시위를 당겼다가 다시 편한 자세로 돌아온다.
+	 * 0) 시위를 당겼다 놓기 1) 빠르게 두 번 당기기 2) 당긴 뒤 놓을 때 반동으로 활 든 팔이 튀기.
 	 */
 	private static void bow(Object right, Object left, float t, boolean swing, float k, float headX, float headY) {
-		float release = swing ? (float) Math.sin(t * Math.PI) : 0f;   // 0(당김) → 1(놓음) → 0
+		float d = 0f;   // 0 = 편하게 든 자세, 1 = 시위를 끝까지 당긴 자세
+		float flick = 0f;
+		if (swing) {
+			float s = (float) Math.sin(t * Math.PI);
+			switch (variant) {
+				case 1 -> d = Math.abs((float) Math.sin(t * Math.PI * 2f));
+				case 2 -> {
+					d = Math.min(1f, s * 1.4f);
+					flick = t > 0.6f ? s : 0f;
+				}
+				default -> d = Math.min(1f, s * 1.4f);
+			}
+		}
 		float aimX = -1.5708f + headX;
-		set(right, aimX, -0.1f + headY, 0f, k);
-		set(left, aimX + 0.05f * release, headY + 1.0f - 0.6f * release, 0f, k);
+		// 편하게 든 자세(고정값에 머리 각도를 조금만 따라가게)
+		float idleRx = -1.0f + headX * 0.5f;
+		float idleRy = -0.15f + headY * 0.5f;
+		float idleLx = -0.1f;
+		float idleLy = 0.12f;
+		float rx = idleRx + (aimX - idleRx) * d - 0.35f * flick;
+		float ry = idleRy + (-0.1f + headY - idleRy) * d;
+		float lx = idleLx + (aimX - idleLx) * d;
+		float ly = idleLy + (headY + 1.0f - idleLy) * d;
+		set(right, rx, ry, 0.05f * (1f - d), k);
+		set(left, lx, ly, -0.08f * (1f - d), k);
 	}
 }
