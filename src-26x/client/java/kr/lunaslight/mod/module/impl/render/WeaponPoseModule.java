@@ -19,6 +19,8 @@ public class WeaponPoseModule extends Module {
 
 	private final BooleanSetting shoulderOnly = register(new BooleanSetting("shoulder_only", "어깨 시점에서만", "켜면 어깨 시점일 때만, 끄면 F5 3인칭 어디서든 동작이 바뀝니다(1인칭은 내 몸이 안 보여서 해당 없음).", false));
 
+	private final BooleanSetting bowSide = register(new BooleanSetting("bow_side", "활: 대각선으로 서기", "활을 들면 몸을 왼쪽으로 45도 돌려 서서 오른쪽 앞에 활이 오게 합니다. 끄면 정면을 보고 듭니다.", true));
+
 	public WeaponPoseModule() {
 		super("weapon_pose", "무기 손동작", ModuleCategory.VIEW, "3인칭에서 검·활·지팡이마다 다른 손동작");
 		defaultEnabled(false);
@@ -32,6 +34,7 @@ public class WeaponPoseModule extends Module {
 	@Override
 	public void onTick() {
 		WeaponPose.on = true;
+		WeaponPose.bowSide = bowSide.get();
 		WeaponPose.shoulderOnly = shoulderOnly.get();
 		WeaponPose.swordOn = sword.get();
 		WeaponPose.bowOn = bow.get();

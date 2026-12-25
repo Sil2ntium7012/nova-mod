@@ -2240,6 +2240,14 @@ public final class LunaCompat {
 	/** 49-27차: 클립보드에 복사(참가 실패 시 주소 안내용). */
 	public static void copyToClipboard(Minecraft client, String text) {
 		try {
+			if (client != null && client.keyboardHandler != null) {
+				client.keyboardHandler.setClipboard(text);
+				return;
+			}
+		} catch (Throwable t) {
+			warnOnce("clipboard-direct", t);
+		}
+		try {
 			Object keyboard = callNoArg(client, "getKeyboard");
 			if (keyboard != null) {
 				for (Method m : keyboard.getClass().getMethods()) {

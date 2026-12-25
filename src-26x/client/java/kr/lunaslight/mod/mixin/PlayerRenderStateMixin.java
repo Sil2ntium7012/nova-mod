@@ -20,5 +20,6 @@ public abstract class PlayerRenderStateMixin {
 			at = @At("RETURN"), require = 0)
 	private void lunaslight$playerState(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		PlayerStateHook.after(entity, state);
+		kr.lunaslight.mod.util.WeaponPose.afterExtract(entity, state);
 	}
 }
