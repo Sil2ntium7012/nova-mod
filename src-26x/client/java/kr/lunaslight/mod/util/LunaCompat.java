@@ -441,6 +441,34 @@ public final class LunaCompat {
 		} catch (Throwable ignored) {
 		}
 		try {
+			// 26.x: 이름이 바뀌었을 수 있어, 공개 정적 메서드 중 (String,String) 또는 (String) 으로 Identifier를 만드는 것을 찾아 쓴다.
+			for (Method m : Identifier.class.getMethods()) {
+				if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.getReturnType() != Identifier.class) {
+					continue;
+				}
+				Class<?>[] pt = m.getParameterTypes();
+				try {
+					if (pt.length == 2 && pt[0] == String.class && pt[1] == String.class) {
+						return (Identifier) m.invoke(null, namespace, path);
+					}
+				} catch (Throwable ignored) {
+				}
+			}
+			for (Method m : Identifier.class.getMethods()) {
+				if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.getReturnType() != Identifier.class) {
+					continue;
+				}
+				Class<?>[] pt = m.getParameterTypes();
+				try {
+					if (pt.length == 1 && pt[0] == String.class && m.getName().toLowerCase(java.util.Locale.ROOT).contains("parse")) {
+						return (Identifier) m.invoke(null, namespace + ":" + path);
+					}
+				} catch (Throwable ignored) {
+				}
+			}
+		} catch (Throwable ignored) {
+		}
+		try {
 			return Identifier.class.getConstructor(String.class, String.class).newInstance(namespace, path);
 		} catch (Throwable t) {
 			warnOnce("identifier", t);

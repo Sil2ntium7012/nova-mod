@@ -57,7 +57,7 @@ public class MapTilesModule extends Module {
 		try {
 			kr.lunaslight.mod.util.ChatState.addLoggedListener(this::onChat);   // 채팅창에 들어간 줄 전부(시스템 줄 포함)
 			net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((net.minecraft.network.chat.Component m, boolean overlay) -> {
-				if (!overlay && m != null) {
+				if (m != null) {   // 화면 아래 알림줄(overlay)로 오는 "이어서 그립니다"도 받는다
 					onChat(m.getString());
 				}
 			});
