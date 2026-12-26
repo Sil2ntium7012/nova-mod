@@ -64,7 +64,7 @@ public final class RiderCosmetics {
 		// 서버가 치장을 태우지 않고 플레이어 좌표에 그대로 붙여 둔 것. 채집물 같은 장식은 내 좌표와 0.05칸 안으로 겹치는 일이 없어 이 경우만 내 치장으로 본다.
 		if (e instanceof Display) {
 			for (Player p : e.level().players()) {
-				if (p.isSpectator()) {
+				if (p.isSpectator() || p.isPassenger()) {   // 가구에 앉은(탈것에 탄) 플레이어 자리에 겹친 디스플레이는 내 치장이 아니라 앉은 가구다
 					continue;
 				}
 				double dx = e.getX() - p.getX(), dy = e.getY() - p.getY(), dz = e.getZ() - p.getZ();
