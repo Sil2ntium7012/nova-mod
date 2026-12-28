@@ -107,6 +107,7 @@ public final class ModuleManager {
 		register(new FreeViewModule());          // 49-349차: 자유 시점(배그식 ALT 둘러보기)
 		register(new kr.lunaslight.mod.module.impl.render.ShoulderCamModule());   // 어깨 시점(배그식 F5 3인칭) + 3인칭 조준점
 		register(new kr.lunaslight.mod.module.impl.render.WeaponPoseModule());   // 어깨 시점 직업별 손동작(기본 꺼짐)
+		register(new kr.lunaslight.mod.module.impl.misc.SoundboardModule());   // 사운드보드(보이스챗으로 소리 재생, 기본 꺼짐)
 		register(new kr.lunaslight.mod.module.impl.misc.AnimalPassModule());   // 49-456차 → 49-472차: 몹 조준 보정(발밑 작물 보고 때려도 몹)
 		register(new kr.lunaslight.mod.module.impl.misc.BeetHitboxModule());   // 49-463차: 사탕무 크게 선택
 
