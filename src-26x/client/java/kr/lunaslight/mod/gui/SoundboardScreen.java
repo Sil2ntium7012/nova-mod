@@ -19,6 +19,8 @@ public class SoundboardScreen extends LunaScreenBase {
 	private final Screen parent;
 	private List<String> sounds = new ArrayList<>();
 	private int scroll;
+	private long shownFrames;
+	private long openedAt = System.currentTimeMillis();
 	private static final int COLS = 3;
 	private static final int BTN_H = 22;
 	private static final int GAP = 4;
@@ -43,6 +45,7 @@ public class SoundboardScreen extends LunaScreenBase {
 		super.init();
 		sounds = Soundboard.list();
 		scroll = 0;
+		shownFrames = Soundboard.mixedFrames;
 	}
 
 	private int panelW() {
@@ -126,6 +129,9 @@ public class SoundboardScreen extends LunaScreenBase {
 		footerButton(ctx, px + 8, fy, fw, "폴더 열기", mouseX, mouseY);
 		footerButton(ctx, px + 8 + fw + GAP, fy, fw, "새로 고침", mouseX, mouseY);
 		footerButton(ctx, px + 8 + (fw + GAP) * 2, fy, fw, Soundboard.isPlaying() ? "재생 멈추기" : "멈추기", mouseX, mouseY);
+		if (Soundboard.isPlaying() && Soundboard.mixedFrames == shownFrames && System.currentTimeMillis() - openedAt > 1500) {
+			LunaDraw.text(ctx, font, "§e보이스챗으로 나가는 중이 아닙니다(보이스챗 연결/마이크 확인)", px + 8, fy - 12, 0xFFFFDD66);
+		}
 		if (!Soundboard.lastError.isEmpty()) {
 			LunaDraw.text(ctx, font, "§c" + LunaDraw.ellipsizeFormatted(font, Soundboard.lastError, pw - 16), px + 8, fy - 12, 0xFFFF6666);
 		}
@@ -171,6 +177,8 @@ public class SoundboardScreen extends LunaScreenBase {
 						Soundboard.stop();
 					} else {
 						Soundboard.play(file);
+						shownFrames = Soundboard.mixedFrames;
+						openedAt = System.currentTimeMillis();
 					}
 					return true;
 				}

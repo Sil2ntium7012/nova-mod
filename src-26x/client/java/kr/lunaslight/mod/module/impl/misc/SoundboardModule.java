@@ -18,6 +18,9 @@ public class SoundboardModule extends Module {
 	private final IntSetting volume = register(new IntSetting(
 			"volume", "소리 크기", "보이스챗으로 나가는 사운드보드 소리 크기입니다.", 100, 10, 200, 10).unit("%"));
 
+	private final kr.lunaslight.mod.module.setting.BooleanSetting hearSelf = register(new kr.lunaslight.mod.module.setting.BooleanSetting(
+			"hear_self", "내 귀에도 들리기", "사운드보드 소리를 나도 같이 듣습니다.", true));
+
 	private boolean lastDown;
 
 	public SoundboardModule() {
@@ -35,6 +38,7 @@ public class SoundboardModule extends Module {
 	public void onTick() {
 		Soundboard.enabled = true;
 		Soundboard.volume = volume.get() / 100f;
+		Soundboard.hearSelf = hearSelf.get();
 		if (client == null || client.player == null) {
 			lastDown = false;
 			return;

@@ -38,6 +38,12 @@ public final class Soundboard {
 	private static volatile int pos;
 	private static volatile String playingName = "";
 	public static volatile String lastError = "";
+	/** 마이크 스레드가 소리를 섞은 프레임 수(화면에서 "보이스챗으로 나가는 중인지" 확인용). */
+	public static volatile long mixedFrames;
+	/** 내 귀에도 들리게 할지(모듈 설정). */
+	public static volatile boolean hearSelf = true;
+	private static volatile long startNanos;
+	private static volatile Thread selfThread;
 
 	public static File folder() {
 		File dir = new File(Minecraft.getInstance().gameDirectory, "nova-soundboard");
@@ -72,20 +78,34 @@ public final class Soundboard {
 		return out;
 	}
 
+	/** 마이크 스레드가 안 돌아도(보이스챗 미연결 등) 소리 길이가 지나면 "재생 중"이 풀리게, 시간으로도 끝을 본다. */
+	private static void expireIfDone() {
+		short[] cur = current;
+		if (cur != null && System.nanoTime() - startNanos > (cur.length / 48000.0 + 0.6) * 1_000_000_000L) {
+			current = null;
+			playingName = "";
+			pos = 0;
+		}
+	}
+
 	public static String playing() {
+		expireIfDone();
 		return current == null ? "" : playingName;
 	}
 
 	public static boolean isPlaying() {
+		expireIfDone();
 		return current != null;
 	}
 
 	/** 마이크 스레드가 "지금 소리가 나가는 중인가"를 본다(전송 조건에 쓴다). */
 	public static boolean active() {
+		expireIfDone();
 		return enabled && current != null;
 	}
 
 	public static void stop() {
+		stopSelf();
 		current = null;
 		pos = 0;
 		playingName = "";
@@ -122,9 +142,61 @@ public final class Soundboard {
 	}
 
 	private static void start(String name, short[] data) {
+		stopSelf();
 		pos = 0;
 		playingName = name;
+		startNanos = System.nanoTime();
 		current = data;
+		if (hearSelf) {
+			playSelf(data);
+		}
+	}
+
+	private static void stopSelf() {
+		Thread t = selfThread;
+		selfThread = null;
+		if (t != null) {
+			t.interrupt();
+		}
+	}
+
+	/** 내 귀에도 들리게: 자바 사운드로 같은 소리를 바로 재생한다(마인크래프트 소리 설정과는 별개). */
+	private static void playSelf(short[] data) {
+		final float v = volume;
+		Thread th = new Thread(() -> {
+			javax.sound.sampled.SourceDataLine line = null;
+			try {
+				javax.sound.sampled.AudioFormat fmt = new javax.sound.sampled.AudioFormat(48000f, 16, 1, true, false);
+				line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt);
+				line.open(fmt, 48000 / 5 * 2);
+				line.start();
+				byte[] buf = new byte[1920];
+				int p = 0;
+				while (p < data.length && selfThread == Thread.currentThread()) {
+					int n = Math.min(960, data.length - p);
+					for (int i = 0; i < n; i++) {
+						int sv = Math.max(-32768, Math.min(32767, Math.round(data[p + i] * v)));
+						buf[i * 2] = (byte) sv;
+						buf[i * 2 + 1] = (byte) (sv >> 8);
+					}
+					line.write(buf, 0, n * 2);
+					p += n;
+				}
+				if (selfThread == Thread.currentThread()) {
+					line.drain();
+				}
+			} catch (Throwable t) {
+				LunaCompat.warnOnce("soundboard:self", t);
+			} finally {
+				if (line != null) {
+					line.stop();
+					line.close();
+				}
+			}
+		}, "Nova-Soundboard-Self");
+		th.setDaemon(true);
+		selfThread = th;
+		th.start();
 	}
 
 	/** 마이크 한 프레임에 우리 소리를 더한다(마이크 스레드). 프레임 길이는 보통 960. */
@@ -133,6 +205,7 @@ public final class Soundboard {
 		if (!enabled || cur == null || frame == null) {
 			return frame;
 		}
+		mixedFrames++;
 		int p = pos;
 		float v = volume;
 		for (int i = 0; i < frame.length; i++) {
